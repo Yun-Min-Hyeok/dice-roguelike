@@ -68,12 +68,24 @@
   }
   function result(run) {
     const data=run.exportLog(), won=run.result==='승리';
-    const swaps=data.skillChanges.map(e=>skillName(e.previous)+' → '+skillName(e.skillId)).join('<br>') || '없음';
+    const swaps=changes=>changes.map(e=>skillName(e.previous)+' → '+skillName(e.skillId)).join('<br>') || '없음';
+    const final=data.finalLocation;
+    const finalName=final?.regionId?run.regionPool.find(region=>region.id===final.regionId)?.name:'';
+    const regions=data.regions.map(region=>'<section class="region-result"><h3>'+region.area+'지역 · '+region.name+
+      (region.test?' · 테스트':'')+'</h3>'+list([
+        ['방문한 스테이지',region.stages.map(stage=>Q.stageName(stage)+(stage.enemy?' · '+Q.enemies[stage.enemy].name:'')).join(' → ') || '없음'],
+        ['전투 시간',time(region.battleMs)],
+        ['체력 변화',region.hpBefore+' → '+region.hpAfter+' / '+Q.warrior.hp],
+        ['획득 유물',names(region.relicsAcquired,Q.relics)],
+        ['획득 포션',names(region.potionsAcquired,Q.potions)],
+        ['스킬 교체',swaps(region.skillChanges)]
+      ])+'</section>').join('');
     return '<h2 id="caption" class="'+(won?'won':'lost')+'">'+(won?'던전 공략 성공':'던전 공략 실패')+'</h2>'+
       '<div class="run-summary">'+list([
         ['방문한 스테이지',data.stage],
         ['남은 골드',data.gold+' G'],
-        ['선택한 경로',data.routes.map(id=>run.areas.flat().find(r=>r.id===id)?.name||id).join(' → ') || '없음'],
+        ['지역 방문 순서',data.regions.map(region=>region.name).join(' → ') || '없음'],
+        ['최종 도달',final?[finalName,Q.stageName(final)].filter(Boolean).join(' · '):'없음'],
         ['총 플레이 시간',time(data.elapsedMs)],
         ['전체 전투 턴',data.turns],
         ['가한 피해 / 받은 피해',data.dealt+' / '+data.taken],
@@ -84,8 +96,8 @@
         ['획득한 유물',names(data.relicsAcquired,Q.relics)],
         ['획득한 포션',names(data.potionsAcquired,Q.potions)],
         ['사용한 포션',names(data.potionsUsed,Q.potions)],
-        ['스킬 교체',swaps]
-      ])+'</div><div class="actions">'+button('home','메인 화면')+button('dungeon','새 도전',true)+'</div>'+
+        ['스킬 교체',swaps(data.skillChanges)]
+      ])+'</div><div class="region-results">'+regions+'</div><div class="actions">'+button('home','메인 화면')+button('dungeon','새 도전',true)+'</div>'+
       '<div class="intermission-log">'+button('run-download','던전 기록 저장 (JSON)')+'</div>';
   }
   function potionDialog(battle,selection) {

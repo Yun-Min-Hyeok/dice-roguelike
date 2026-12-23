@@ -213,8 +213,10 @@ test('불굴의 전사는 결정타에서도 회복하고 추가 턴을 만들�
 test('던전은 보상과 휴식을 거치고 체력과 빌드만 계승한다',()=>{
   let t=0;
   const run=new Q.Expedition(()=>0,()=>t);
-  assert.ok(run.enterRoute('forest'));
-  assert.equal(run.enterRoute('mine'),false);
+  assert.ok(run.enterRegion('forest'));
+  assert.equal(run.enterRegion('mine'),false);
+  assert.equal(run.moveTo('s2a'),false);
+  assert.ok(run.moveTo('s1a'));
   let b=run.arrive();
   assert.equal(b.id,'slime');
   assert.equal(run.advance(),false);
@@ -238,13 +240,17 @@ test('던전은 보상과 휴식을 거치고 체력과 빌드만 계승한다',
   assert.equal(run.advance(),false);
   assert.ok(run.claim(reward.options[0]));
   assert.ok(run.advance());
+  assert.equal(run.moveTo('s1b'),false);
+  assert.equal(run.moveTo('s2c'),false);
+  assert.ok(run.moveTo('s2a'));
   run.arrive();
   assert.equal(run.site.kind,'rest');
   assert.equal(Q.resolveSite(run,'rest').healed,15);
   assert.equal(Q.resolveSite(run,'rest'),null);
   assert.ok(run.advance());
+  assert.ok(run.moveTo('s3a'));
   b=run.arrive();
-  assert.equal(b.id,'goblin');
+  assert.equal(b.id,'slime');
   assert.deepEqual([b.hero.hp,b.hero.block,b.left,b.build.skills[slot],b.build.potions.length],[39,0,2,skill,1]);
   b.settle();
   assert.ok(b.usePotion(0));
@@ -253,8 +259,10 @@ test('던전은 보상과 휴식을 거치고 체력과 빌드만 계승한다',
   assert.ok(run.claim());
   assert.ok(run.claim());
   assert.ok(run.advance());
-  assert.equal(run.phase,'routes');
-  assert.ok(run.enterRoute('ruins'));
+  assert.ok(run.moveTo('exit'));
+  assert.equal(run.phase,'regions');
+  assert.ok(run.enterRegion('mine'));
+  assert.ok(run.moveTo('s1a'));
   b=run.arrive();
   assert.equal(b.id,'skeleton');
   b.settle();
@@ -263,10 +271,7 @@ test('던전은 보상과 휴식을 거치고 체력과 빌드만 계승한다',
   const relic=run.reward.options[0];
   assert.ok(run.claim(relic));
   assert.ok(run.advance());
-  run.arrive();
-  assert.equal(run.site.kind,'event');
-  assert.ok(Q.skipSite(run));
-  assert.ok(run.advance());
+  assert.ok(run.moveTo('s2a'));
   run.arrive();
   assert.equal(run.site.kind,'treasure');
   assert.equal(Q.resolveSite(run,'gold'),null);
@@ -274,6 +279,15 @@ test('던전은 보상과 휴식을 거치고 체력과 빌드만 계승한다',
   assert.equal(Q.openTreasure(run),false);
   assert.ok(Q.resolveSite(run,'gold'));
   assert.ok(run.advance());
+  assert.ok(run.moveTo('s3a'));
+  b=run.arrive();
+  assert.equal(b.id,'skeleton');
+  b.settle();
+  hand(b,'pair',{enemyHp:0});
+  assert.ok(run.conclude(b));
+  assert.ok(run.claim());
+  assert.ok(run.advance());
+  assert.ok(run.moveTo('exit'));
   b=run.arrive();
   assert.equal(b.id,'minotaur');
   assert.equal(b.hero.hp,20);
@@ -283,13 +297,79 @@ test('던전은 보상과 휴식을 거치고 체력과 빌드만 계승한다',
   assert.ok(run.conclude(b));
   const log=run.exportLog();
   assert.equal(log.result,'승리');
-  assert.equal(log.battles.length,4);
+  assert.equal(log.battles.length,5);
   assert.equal(log.skillChanges.length,1);
   assert.equal(log.potionsUsed.length,1);
   assert.equal(log.stage,7);
   assert.equal(log.healing,26);
-  assert.equal(log.gold,155);
-  assert.deepEqual(log.routes,['forest','ruins']);
+  assert.equal(log.gold,200);
+  assert.deepEqual(log.routes,['forest','mine']);
+  assert.equal(log.regionsCompleted,2);
+  assert.deepEqual(log.regions.map(r=>[r.hpBefore,r.hpAfter]),[[50,20],[20,20]]);
+  assert.equal(log.regions[0].battleMs,1000);
+  assert.equal(log.regions[0].skillChanges[0].skillId,skill);
+  assert.deepEqual(log.regions[1].relicsAcquired,[relic]);
+  assert.deepEqual(log.battles.map(b=>b.nodeId),['s1a','s3a','s1a','s3a','boss']);
+  assert.equal(log.finalLocation.nodeId,'boss');
+  assert.equal(log.finalLocation.area,3);
+  assert.equal(log.pathChoices.at(-1).fromNodeId,'s3a');
+});
+
+test('세 지역의 모든 경로가 출구에 연결되고 같은 지역을 다시 시작할 수 있다',()=>{
+  for (const region of Q.adventure.regions) {
+    assert.deepEqual(Q.validateRegion(region),[]);
+    function paths(id) {
+      if (id===region.end) return 1;
+      assert.ok(region.nodes[id].next.length);
+      return region.nodes[id].next.reduce((sum,next)=>sum+paths(next),0);
+    }
+    assert.equal(paths(region.start),7);
+  }
+  const run=new Q.Expedition(()=>0,()=>0,{regionCount:3,hp:22});
+  for (let area=0;area<3;area++) {
+    assert.equal(run.offers.length,3);
+    assert.ok(run.enterRegion('road'));
+    assert.equal(run.nodeId,'entry');
+    assert.equal(run.regionVisit.stages.length,0);
+    for (const nodeId of ['s1a','s2a','s3a']) {
+      assert.ok(run.moveTo(nodeId));
+      assert.equal(run.moveTo('exit'),false);
+      const battle=run.arrive();
+      if (battle) {
+        battle.settle();
+        hand(battle,'pair',{enemyHp:0});
+        assert.ok(run.conclude(battle));
+        assert.ok(run.claim());
+        assert.ok(run.claim());
+      } else if (run.site.kind==='event') {
+        assert.equal(run.site.id,'smith');
+        assert.ok(Q.skipSite(run));
+      } else {
+        assert.equal(run.site.kind,'shop');
+        assert.ok(Q.skipSite(run));
+      }
+      assert.ok(run.advance());
+    }
+    assert.ok(run.moveTo('exit'));
+  }
+  assert.equal(run.arrive().hero.hp,22);
+  assert.deepEqual(run.exportLog().routes,['road','road','road']);
+  assert.equal(run.exportLog().testAdjusted,true);
+});
+
+test('탐험 테스트의 지도 이동, 완료, 초기화는 기록에 표시된다',()=>{
+  const run=new Q.Expedition(()=>0,()=>0,{regionCount:1,hp:30});
+  assert.ok(Q.debug.move(run,0,'mine','s2c','jump'));
+  run.arrive();
+  assert.equal(run.site.kind,'treasure');
+  assert.ok(Q.openTreasure(run));
+  assert.ok(Q.debug.move(run,0,'mine',null,'reset'));
+  assert.equal(run.nodeId,'entry');
+  assert.equal(run.regionVisit.stages.length,0);
+  assert.ok(Q.debug.move(run,0,'mine',null,'complete'));
+  assert.equal(run.arrive().id,'minotaur');
+  assert.ok(run.exportLog().testAdjusted);
+  assert.ok(run.exportLog().regions.every(region=>region.test));
 });
 
 test('포션 한도에서 교체 확정이 필요하며 중복 유물이 후보에서 빠진다',()=>{
@@ -309,7 +389,8 @@ test('포션 한도에서 교체 확정이 필요하며 중복 유물이 후보�
 
 test('패배하면 보상 없이 종료하고 새 도전은 처음 상태에서 시작한다',()=>{
   const run=new Q.Expedition(()=>0);
-  run.enterRoute('forest');
+  run.enterRegion('forest');
+  run.moveTo('s1a');
   const b=run.arrive();
   b.settle();
   Q.debug.build(b,'addRelic','seal');
@@ -319,9 +400,10 @@ test('패배하면 보상 없이 종료하고 새 도전은 처음 상태에서 
   assert.equal(run.result,'패배');
   assert.equal(run.advance(),false);
   assert.equal(run.claim(),false);
-  const rerun=new Q.Expedition();
+  const rerun=new Q.Expedition(()=>0);
   assert.equal(rerun.gold,30);
-  rerun.enterRoute('forest');
+  rerun.enterRegion('forest');
+  rerun.moveTo('s1a');
   const fresh=rerun.arrive();
   assert.equal(fresh.id,'slime');
   assert.equal(fresh.hero.hp,50);
@@ -332,7 +414,8 @@ test('현재 전투의 테스트 초기화는 전투 진입 시점의 체력과 
   const run=new Q.Expedition(()=>0);
   run.hp=35;
   run.build.potions.push('shield');
-  run.enterRoute('forest');
+  run.enterRegion('forest');
+  run.moveTo('s1a');
   const b=run.arrive();
   b.settle();
   b.usePotion(0);
@@ -454,7 +537,8 @@ test('한 훈련 전투에서 안내를 완료하고 실제 모험과 다른 굴
   assert.equal(b.hero.hp,1);
   assert.equal(b.result,'승리');
   const real=new Q.Expedition(()=>0);
-  real.enterRoute('forest');
+  real.enterRegion('forest');
+  real.moveTo('s1a');
   assert.deepEqual(real.arrive().dice.values,[1,1,1,1,1]);
   assert.deepEqual(real.build,Q.loadout());
   assert.equal(real.gold,30);

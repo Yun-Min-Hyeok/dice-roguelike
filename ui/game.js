@@ -4,7 +4,7 @@
   const preferences=Q.loadSettings();
   let battle=null, dialog='', panel='', selected='', speed=preferences.combatSpeed;
   let run=null, testReward=null, rewardChoice={}, potionChoice={};
-  let routeChoice='', dealChoice={}, lesson=null, debugRun=null, exploreEdit={}, screenToken=0;
+  let regionChoice='', dealChoice={}, lesson=null, debugRun=null, exploreEdit={}, screenToken=0;
   const fade=new Q.StageFade($('#stage-fade'),syncInput);
   const spotlight=new Q.Spotlight($('#battle'),$('#lesson-shade'),$('#lesson'));
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -45,7 +45,7 @@
       let markup;
       switch (type) {
         case 'overview':
-          markup=P.caption('현재 빌드')+E.loadoutView(battle.build)+P.button('resume','닫기',true);
+          markup=P.caption('현재 빌드')+E.loadoutView(battle?.build || run.build)+P.button('resume','닫기',true);
           break;
         case 'reward': markup=E.reward(testReward || run.reward,rewardChoice,!!testReward); break;
         case 'debugSkill':
@@ -122,7 +122,7 @@
     $('#stage').hidden=!run;
     $('#battle-gold').hidden=!run;
     if (run) {
-      $('#stage').textContent=run.route ? '구간 '+(run.area+1)+' · '+run.route.name : '최종 보스';
+      $('#stage').textContent=run.region ? (run.area+1)+'지역 · '+run.region.name+' · '+run.stage.stageIndex+'단계' : '최종 보스';
       $('#battle-gold').textContent=run.gold+' G';
     }
     for (const who of ['hero','enemy']) {
@@ -206,7 +206,9 @@
     if (!nextBattle) return;
     screen('battle');
     battle=nextBattle;
-    $('#arena').classList.toggle('training',battle.training);
+    const arena=$('#arena');
+    arena.classList.toggle('training',battle.training);
+    arena.style.backgroundImage=run?.region?'linear-gradient(#070c2890,transparent 48%),url('+A.art(run.region)+')':'';
     $('#lesson').hidden=true;
     $('[data-act="lesson-exit"]').hidden=!battle.training;
     const debugButton=$('#battle [data-act="debug"]');
@@ -223,13 +225,14 @@
   function startDungeon() {
     lesson=null;
     run=new Q.Expedition();
-    routeChoice='';
+    regionChoice='';
     showRunStage();
   }
   function updateExplore() {
     const view=$('#explore');
-    view.dataset.view=run.phase==='routes'?'routes':'site';
-    view.innerHTML=run.phase==='routes'?A.routeList(run,routeChoice):A.siteScene(run);
+    const {phase}=run;
+    view.dataset.view=['regions','map'].includes(phase)?phase:'site';
+    view.innerHTML=phase==='regions'?A.regionList(run,regionChoice):phase==='map'?A.mapScene(run):A.siteScene(run);
   }
   function renderExplore() {
     screen('explore');
@@ -241,14 +244,14 @@
   }
   function showRunStage() {
     fade.change(movementTime(Q.motion.stageFade),()=>{
-      if (run.phase==='routes') {
+      if (run.phase==='regions' || run.phase==='map') {
         renderExplore();
-        return {images:run.areas[run.area].map(A.art)};
+        return {images:run.phase==='map'?[A.art(run.region),'assets/actors.png']:run.offers.map(A.art)};
       }
       const upcoming=run.arrive();
       if (upcoming) {
         mount(upcoming,true);
-        return {images:['assets/hall.png','assets/actors.png'],after:()=>roll(upcoming)};
+        return {images:[run.region?A.art(run.region):'assets/hall.png','assets/actors.png'],after:()=>roll(upcoming)};
       }
       renderExplore();
       return {images:[A.siteArt(run),...(run.site.kind==='rest'?['assets/actors.png']:[])]};
@@ -256,7 +259,6 @@
   }
   function continueRun() {
     if (!run.advance()) return;
-    routeChoice='';
     showRunStage();
   }
   async function transact(id,item,slot) {
@@ -294,19 +296,21 @@
     showModal('siteDeal');
   }
   function openExploreDebug() {
-    if (battle && !battle.ready) return;
+    if (!Q.debug || (battle && !battle.ready)) return;
     debugRun=run || new Q.Expedition();
     if (!run && battle) {debugRun.battle=battle;debugRun.phase='battle';}
-    const area=Math.min(debugRun.area,debugRun.areas.length);
-    exploreEdit={area,route:debugRun.route?.id || debugRun.areas[area]?.[0].id,
-      stage:debugRun.position || 0,speed:preferences.travelSpeed};
+    const area=Math.min(debugRun.area,debugRun.regionCount);
+    const region=debugRun.region || debugRun.regionPool[0];
+    const currentNode=debugRun.stage?.nodeId;
+    exploreEdit={area,region:region.id,stage:region.nodes[currentNode]?currentNode:region.nodes[region.start].next[0],
+      speed:preferences.travelSpeed};
     showModal('exploreDebug');
   }
-  function debugMove(showRoutes) {
-    const {area,route,stage}=exploreEdit;
-    if (!Q.debug.move(debugRun,area,route,stage,showRoutes)) return;
+  function debugMove(action) {
+    const {area,region,stage}=exploreEdit;
+    if (!Q.debug?.move(debugRun,area,region,stage,action)) return;
     run=debugRun;
-    routeChoice='';
+    regionChoice='';
     showRunStage();
   }
   function remember() {Q.saveSettings(preferences);}
@@ -449,12 +453,11 @@
     } else if (edit) {
       if (edit==='area') {
         exploreEdit.area=Number(el.value);
-        exploreEdit.route=debugRun.areas[exploreEdit.area]?.[0].id;
-        exploreEdit.stage=0;
-      } else if (edit==='route') {
-        exploreEdit.route=el.value;
-        exploreEdit.stage=0;
-      } else if (edit==='stage') exploreEdit.stage=Number(el.value);
+      } else if (edit==='region') {
+        exploreEdit.region=el.value;
+        const region=debugRun.regionPool.find(item=>item.id===el.value);
+        exploreEdit.stage=region.nodes[region.start].next[0];
+      } else if (edit==='stage') exploreEdit.stage=el.value;
       else if (edit==='speed') {
         exploreEdit.speed=preferences.travelSpeed=Number(el.value);
         remember();
@@ -536,7 +539,7 @@
     switch (act) {
       case 'fullscreen': if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); break;
       case 'home':
-        if (run && !run.result && !run.training) showModal('abandon');
+        if (run && !run.result) showModal('abandon');
         else screen('home');
         break;
       case 'exit-home': screen('home'); break;
@@ -556,8 +559,16 @@
       case 'lesson-inspect':
         if (lesson?.inspect(id)) {status();controls();}
         break;
-      case 'route-pick': routeChoice=id; updateExplore(); break;
-      case 'route-enter': if (run.enterRoute(routeChoice)) showRunStage(); break;
+      case 'region-pick':
+        regionChoice=id;
+        updateExplore();
+        if (event.detail===0) $('.region-card[aria-pressed=true]')?.focus();
+        break;
+      case 'region-enter':
+        if (run.enterRegion(regionChoice)) {regionChoice='';showRunStage();}
+        break;
+      case 'map-move': if (run.moveTo(id)) showRunStage(); break;
+      case 'explore-build': showModal('overview'); break;
       case 'site-choice': chooseSite(id); break;
       case 'site-leave': if (Q.skipSite(run)) continueRun(); break;
       case 'open-treasure': if (Q.openTreasure(run)) updateExplore(); break;
@@ -565,8 +576,11 @@
       case 'deal-replace': transact(dealChoice.key,id,slot); break;
       case 'deal-cancel': dealChoice={};showModal('');break;
       case 'explore-debug': openExploreDebug(); break;
-      case 'debug-route': debugMove(true); break;
-      case 'debug-jump': debugMove(false); break;
+      case 'debug-regions': debugMove('regions'); break;
+      case 'debug-map': debugMove('map'); break;
+      case 'debug-complete': debugMove('complete'); break;
+      case 'debug-path-reset': debugMove('reset'); break;
+      case 'debug-jump': debugMove('jump'); break;
       case 'build': showModal('overview'); break;
       case 'battle-reset':
         if (run) mount(run.restartBattle()); else start(b.id);
@@ -639,7 +653,7 @@
     else if (panel) {panel='';renderDrawer();}
     else if (battle) showModal(lesson?'lessonPause':'pause');
     else if (run?.phase==='travel') return;
-    else if (run && !run.training) showModal('abandon');
+    else if (run) showModal('abandon');
     else screen('home');
   });
   setInterval(()=>{if(battle && !battle.result) $('time').textContent=P.time(battle.elapsed);},200);

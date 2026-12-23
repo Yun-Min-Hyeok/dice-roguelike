@@ -10,6 +10,7 @@
       this.hero.hp = initial.hp ?? this.hero.max;
       this.enemy = unit(initial.enemy || Q.enemies[id]);
       this.training = !!initial.training;
+      this.expedition = initial.expedition;
       this.effects = Q.status();
       this.build = Q.loadout(initial);
       this.firstRelicsApplied = new Set();
@@ -156,7 +157,7 @@
       if (!this.result) this.startTurn(false);
     }
     exportLog() {
-      return { enemy:this.enemy.name, result:this.result || '진행 중',
+      return { ...this.expedition, enemy:this.enemy.name, result:this.result || '진행 중',
         elapsedMs:Math.round(this.elapsed), stats:{...this.stats}, remainingHp:this.hero.hp,
         build:Q.loadout(this.build), balance:Q.summarizeBattle(this.log), events:this.log };
     }

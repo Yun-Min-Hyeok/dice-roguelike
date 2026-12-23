@@ -53,23 +53,41 @@
     if (swap) battle.record('스킬 교체',{...swap,test:true});
     return true;
   }
-  function move(run,area,routeId,position,showRoutes=false) {
-    const route=run.areas[area]?.find(r=>r.id===routeId);
-    const boss=area===run.areas.length && !run.training;
-    const stage=boss?Q.adventure.boss:route?.stages[position];
-    if ((showRoutes && !run.areas[area]) || (!showRoutes && !stage)) return false;
-    run.record({type:'테스트 설정',action:'stage-jump',targetArea:area+1,routeId,position});
+  function move(run,area,regionId,nodeId,action) {
+    const region=run.regionPool.find(item=>item.id===regionId);
+    const boss=area===run.regionCount && action==='jump';
+    const node=region?.nodes[nodeId];
+    if (!['regions','map','jump','complete','reset'].includes(action) || !Number.isInteger(area) || area<0 ||
+        (!boss && (area>=run.regionCount || (action!=='regions' && !region) ||
+          (action==='jump' && (!node || ['entry','exit'].includes(node.nodeType)))))) return false;
+    run.record({type:'테스트 설정',action:'region-'+action,targetArea:area+1,targetRegionId:regionId,targetNodeId:nodeId});
     run.testAdjusted=true;
     if (run.phase==='battle') {
       run.hp=run.battle.hero.hp;
       run.build=Q.loadout(run.battle.build);
       run.pausedMs+=run.battle.pausedDuration;
     }
+    if (run.regionVisit) run.regionVisit.hpAfter=run.hp;
+    const same=run.region===region && run.area===area;
+    if (same && action==='complete') {
+      run.regionVisit.test=true;
+      run.stage=null;
+      run.nodeId=region.end;
+      return run.finishRegion();
+    }
+    if (same && action==='map' && run.phase==='map') return true;
+    run.clearRegion();
     run.area=area;
-    run.route=showRoutes?null:route;
-    run.position=position;
-    if (showRoutes) {run.site=null;run.phase='routes';}
-    else run.travel(stage);
+    if (boss) run.travel(Q.adventure.boss);
+    else if (action==='regions') run.offerRegions();
+    else {
+      run.enterRegion(regionId,{test:true});
+      if (action==='jump') run.enterNode(node,true);
+      if (action==='complete') {
+        run.nodeId=region.end;
+        run.finishRegion();
+      }
+    }
     return true;
   }
   function setSite(run,key,value) {

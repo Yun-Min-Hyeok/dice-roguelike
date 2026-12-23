@@ -12,7 +12,7 @@
       return {kind,name:'여행 상점',choices};
     }
     if (kind==='event') {
-      const id=run.training?'fountain':Q.draw(Object.keys(Q.adventure.events),1,run.random)[0];
+      const id=Q.draw(run.stage?.candidates || Object.keys(Q.adventure.events),1,run.random)[0];
       return eventSite(run,id);
     }
     if (kind==='rest') return {kind,name:'모닥불 휴식',choices:[{id:'rest',label:'모닥불에서 쉬기',

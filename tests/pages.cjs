@@ -60,13 +60,17 @@ async function main() {
     await page.evaluate(()=>{Math.random=()=>0;});
     await act('adventure').click();
     await act('dungeon').click();
-    await page.locator('[data-act=route-pick][data-id=road]').click();
+    await page.locator('[data-act=region-pick][data-id=road]').click();
     assert.equal(await page.locator('[data-act=explore-debug]').count(),0);
-    await act('route-enter').click();
-    await page.getByRole('heading',{name:'잊혀진 제단'}).waitFor();
+    await act('region-enter').click();
+    const move=id=>page.locator(`[data-act=map-move][data-id="${id}"]`).click();
+    await move('s1a');
+    await page.getByRole('heading',{name:'방랑하는 대장장이'}).waitFor();
     await act('site-leave').click();
+    await move('s2a');
     await page.getByRole('heading',{name:'여행 상점'}).waitFor();
     await act('site-leave').click();
+    await move('s3a');
     await page.locator('.skill:enabled').first().waitFor();
     assert.equal(await page.locator('[data-act=debug],[data-act=explore-debug]').count(),0);
     await act('toggle').click();
@@ -80,7 +84,7 @@ async function main() {
 
     for (const resource of ['ui/game.css','ui/battle.css','ui/expedition.css','ui/adventure.css',
       'ui/game.js','data/balance.js','assets/title.png','assets/valley.png','assets/training.png',
-      'assets/dummy.png','assets/route-0.png','assets/shop.png','assets/actors.png','assets/hall.png']) {
+      'assets/dummy.png','assets/route-0.png','assets/route-2.png','assets/shop.png','assets/actors.png']) {
       assert.ok(loaded.has(resource),`Missing browser request for ${resource}`);
     }
     assert.ok(!loaded.has('core/debug.js'));
