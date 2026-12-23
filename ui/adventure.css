@@ -1,0 +1,62 @@
+#home .menu{top:53%;width:328rem;gap:10rem}
+#home .menu .pixel{height:62rem}
+#home .menu .primary{height:74rem;margin-bottom:5rem}
+#explore{overflow:hidden;background:#131d34e8}
+#explore[data-view="routes"]{background:linear-gradient(#0f1832e8,#10172ddd),url(../assets/valley.png) center/cover}
+.explore-header{
+  position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:30rem;
+  padding:28rem 85rem 24rem 55rem;background:linear-gradient(#10182def,#10182dc9 80%,transparent)
+}
+.explore-header h2{font-size:36rem;color:#ffdf90;letter-spacing:1rem}
+.explore-summary{display:flex;align-items:center;gap:20rem;margin-top:7rem;font-size:17rem;color:#f8eed5}
+.explore-summary>div{display:flex;align-items:center;gap:5rem;color:#c4d6f0}
+.explore-summary span:has(>.icon):not(.explore-hp){display:inline-flex;color:#f6d78b;margin-left:2rem}
+.gold{color:#ffdc78;font-weight:900}
+.explore-tools{display:flex;gap:8rem}
+.explore-tools .pixel{height:42rem;font-size:15rem}
+.route-grid{width:min(93%,1310rem);margin:21rem auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:22rem}
+.route-card{display:block;text-align:left;white-space:normal;overflow:hidden;background:#151e37;border:2rem solid #7c6e53;border-radius:5rem;box-shadow:0 5rem 0 #0a0f23}
+.route-card[aria-pressed=true]{border-color:#ffe094;box-shadow:0 0 0 3rem #d5a74f,0 7rem 0 #0a0f23}
+.route-card:focus-visible{outline:3rem solid #fff4a3;outline-offset:3rem}
+.route-card img{width:100%;height:320rem;display:block;object-fit:cover;object-position:center 69%;image-rendering:pixelated}
+.route-text{padding:15rem 17rem 18rem;background:linear-gradient(#263451,#141b31);border-top:2rem solid #a67a47}
+.route-text h3{color:#ffe5a0;font-size:27rem}
+.route-text p{font-size:16rem;color:#c7d8ef;margin-bottom:11rem}
+.route-text ol{list-style:none;padding:0;margin:0;display:flex;align-items:stretch;gap:16rem}
+.route-text li{flex:1;position:relative;min-width:0;background:#10182e;border:1rem solid #5d6a81;padding:6rem 5rem;font-size:15rem;text-align:center;color:#faedcd;border-radius:3rem;line-height:1.35}
+.route-text li:not(:last-child)::after{content:'›';position:absolute;left:calc(100% + 4rem);top:50%;translate:0 -50%;font-size:20rem;color:#ffce73}
+.route-text li small{display:block;color:#b4cee9;font-size:12rem}
+.explore-actions{text-align:center;margin-top:24rem}
+.explore-actions button{min-width:200rem}
+.site-back{position:absolute;inset:0;background-position:center 77%;background-size:cover;image-rendering:pixelated}
+.travel-sign{position:absolute;top:10%;left:50%;translate:-50%;min-width:255rem;padding:15rem 27rem;text-align:center;background:#11192fef;border:2rem solid #d7a95e;border-radius:3rem;box-shadow:0 4rem #080d1b;color:#ffeab6}
+.travel-sign h2{font-size:29rem}.travel-sign p{font-size:17rem;color:#bed3ee}
+#explore[data-view="site"] .site-back{background-position:center;filter:brightness(.84)}
+#explore .site-board{position:absolute;right:7%;top:53%;translate:0 -50%;width:min(755rem,64%);padding:25rem;background:linear-gradient(#202b48f7,#11182df7);box-shadow:0 7rem 0 #090f21;max-height:70%;overflow:auto}
+.site-board h2{font-size:29rem;color:#ffe199;margin-bottom:12rem}
+.site-board footer{margin-top:15rem}
+.site-options{display:grid;gap:8rem}
+.shop-options{grid-template-columns:repeat(2,1fr)}
+.shop-options .site-option:first-child:nth-last-child(5){grid-column:1/-1}
+.site-option{width:100%;flex-wrap:wrap;align-items:center}
+.site-option:disabled{opacity:.48}
+.site-option .offer-price{margin-left:auto;font-size:14rem;color:#ffdd89}
+.site-help{color:#bad1ed;margin-bottom:13rem}
+.camp-hero{position:absolute;left:24%;bottom:17%;width:190rem;z-index:1;transform-origin:50% 90%}
+.camp-hero.resting{animation:rest-crouch .5s steps(5) forwards}
+@keyframes rest-crouch{to{transform:translateY(11rem) scaleY(.8) rotate(3deg)}}
+.settings-list{min-width:420rem;display:grid;gap:10rem;margin:0 0 18rem}
+.settings-list label{display:flex;align-items:center;justify-content:space-between;gap:20rem}
+.settings-list select,.settings-list input{padding:6rem 9rem;color:#f2e8d1;background:#182641;border:1rem solid #7184a5;min-width:126rem}
+#battle-gold{position:absolute;left:26rem;top:112rem;padding:2rem 10rem;border:1rem solid #a37e43;border-radius:3rem;background:#12182fee;font-size:16rem;z-index:3}
+#arena.training{background-image:linear-gradient(#0b153155,transparent 40%),url(../assets/training.png)}
+.actor .dummy{background:url(../assets/dummy.png) center/contain no-repeat}
+#stage-fade{position:fixed;inset:0;background:#000;z-index:30;opacity:0}
+#lesson-shade{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#lesson{position:absolute;width:min(470rem,32%);z-index:8;
+  padding:9rem 16rem;text-align:center;pointer-events:none;font-size:16rem;line-height:1.5;
+  color:#fff4d9;background:#121a32f5;border:1rem solid #d2a553;border-radius:3rem}
+.intent-check{font:inherit;pointer-events:auto}
+#rolls [data-act="lesson-inspect"]{display:inline-block;font:inherit;padding:1rem 5rem}
+#dialog:has(.settings-list){min-width:485rem}
+@media(prefers-reduced-motion:reduce){.camp-hero.resting{animation:none}}

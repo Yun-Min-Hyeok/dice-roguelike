@@ -1,0 +1,575 @@
+// 선택 사항. 로컬 Chrome과 Playwright가 있을 때 실행한다.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const {pathToFileURL}=require('node:url');
+
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try {
+    const p=await browser.newPage({viewport:{width:1920,height:1080}});
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(4500);
+    const act=a=>p.locator('[data-act="'+a+'"]:visible').first();
+    const click=a=>act(a).click();
+    const edit=(key,value)=>p.locator('[data-edit="'+key+'"]').selectOption(String(value));
+    const number=async(key,n)=>{
+      const field=p.locator('[data-edit="'+key+'"]');
+      await field.fill(String(n)); await field.press('Tab');
+    };
+    const skill=id=>p.locator('.skill[data-id="'+id+'"]');
+    const play=async id=>{await skill(id).click();await click('use');};
+    const shot=async name=>{
+      if(process.env.SCREENSHOTS) await p.screenshot({path:path.join(__dirname,name+'.png')});
+    };
+    const ready=()=>p.waitForSelector('.skill:enabled');
+    const body=async sel=>(await p.locator(sel).innerText()).trim();
+    const die=i=>p.locator('.die-button').nth(i);
+    const start=async id=>{await p.locator('.foe[data-id="'+id+'"]').click();await ready();};
+    const highlighted=()=>p.locator('.die-button.contributes').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.id)));
+    async function checkLayout() {
+      const bounds=await p.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const battle=rect('#battle'), arena=rect('#arena'), skills=document.querySelector('#skills');
+        return {
+          ratio:arena.height/battle.height,
+          actorsFit:[...document.querySelectorAll('.actor')].every(el=>{
+            const r=el.getBoundingClientRect();
+            return r.top>=arena.top && r.bottom<=arena.bottom;
+          }),
+          skillsFit:skills.scrollHeight<=skills.clientHeight+1 && skills.scrollWidth<=skills.clientWidth+1,
+          buttonsFit:rect('#moves .pixel').bottom<=battle.bottom && rect('#tray .pixel').bottom<=battle.bottom,
+          noPageScroll:document.documentElement.scrollHeight===innerHeight
+        };
+      });
+      assert.deepEqual(bounds,{ratio:0.7,actorsFit:true,skillsFit:true,buttonsFit:true,noPageScroll:true});
+    }
+    async function checkTooltips() {
+      for (const button of await p.locator('.skill').all()) {
+        await button.hover();
+        const tip=p.locator('#tooltip');
+        await tip.waitFor({state:'visible'});
+        const {x,y,width,height}=await tip.boundingBox();
+        const viewport=p.viewportSize();
+        assert.ok(x>=0&&y>=0&&x+width<=viewport.width&&y+height<=viewport.height);
+      }
+    }
+    await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    await p.waitForLoadState('load');
+    await shot('home');
+    await click('settings'); await click('guide');
+    assert.equal(await p.locator('.guide-hand .dice-example').count(),8);
+    assert.equal(await p.locator('.guide-hand').last().locator('.face.n6').count(),5);
+    await shot('guide'); await click('resume');
+    await click('select'); await shot('select');
+    await start('minotaur');
+    await checkLayout();
+    await checkTooltips();
+    const barBounds=()=>Promise.all(['hero','enemy'].map(who=>p.locator('#'+who+' .bar').boundingBox()));
+    const barsAtZero=await barBounds();
+    assert.equal(await p.locator('.block-badge:visible').count(),0);
+    assert.equal(await p.locator('.skill').count(),12);
+    await die(0).click();
+    const face=await die(0).getAttribute('aria-label');
+    await click('roll'); await ready();
+    assert.equal(await die(0).getAttribute('aria-label'),face);
+    assert.match(await body('#rolls'),/1회/);
+    for(let i=1;i<5;i++) await die(i).click();
+    assert.ok(await act('roll').isDisabled());
+    await die(2).click();await click('roll');await ready();
+    assert.ok(await act('roll').isDisabled());
+    await click('debug');
+    await edit('hand','full');
+    assert.equal(await p.locator('#hands span').count(),4);
+    assert.match(await skill('bash').innerText(),/10/);
+    assert.ok(await skill('dominate').isDisabled());
+    await edit('die3',2);
+    assert.ok(await skill('disarm').isEnabled());
+    await edit('hand','full');
+    await edit('index',2);
+    await number('heroBlock',1);
+    await number('enemyBlock',1);
+    for (const who of ['hero','enemy']) {
+      const badge=p.locator('#'+who+' .block-badge');
+      assert.equal(await badge.getAttribute('aria-label'),'방어력 1');
+      const shield=await badge.boundingBox();
+      const bar=await p.locator('#'+who+' .bar').boundingBox();
+      assert.ok(shield.x>=0 && shield.x+shield.width<bar.x);
+      assert.ok(Math.abs(shield.y+shield.height/2-bar.y-bar.height/2)<0.1);
+    }
+    assert.deepEqual(await barBounds(),barsAtZero);
+    await number('left',3);
+    await shot('debug');
+    assert.ok(await p.locator('#drawer').evaluate(el=>el.clientHeight>=el.scrollHeight),'테스트 패널 높이');
+    await click('close');
+    await skill('bash').click();
+    await p.mouse.move(1,1);
+    assert.deepEqual(await highlighted(),[3,4]);
+    await skill('pierce').hover();
+    assert.deepEqual(await highlighted(),[0,1,2]);
+    assert.match(await body('#tooltip'),/기본 위력\s+피해 12[\s\S]*평균 눈\s+2[\s\S]*85%[\s\S]*최종 적용 위력\s+피해 10/);
+    await p.mouse.move(1,1);
+    assert.deepEqual(await highlighted(),[3,4]);
+    await skill('dominate').hover();
+    await p.waitForSelector('#tooltip:visible');
+    assert.match(await body('#tooltip'),/야추/);
+    await skill('counter').click();
+    await p.mouse.move(1,1);await shot('battle');
+    await act('use').dblclick();
+    await p.waitForFunction(()=>document.querySelector('#hero .block-badge').textContent==='17');
+    await click('pause');
+    // Let the 200 ms display refresh show the frozen elapsed time.
+    await p.waitForTimeout(250);
+    const paused=await body('time');
+    await p.waitForTimeout(1200);
+    assert.equal(await body('time'),paused);
+    await click('resume');
+    await ready();
+    assert.match(await body('#turn strong'),/^2턴/);
+    assert.equal(await body('#hero .bar span'),'43 / 50');
+    assert.equal(await body('#enemy .bar span'),'150 / 160');
+    assert.equal(await p.locator('.block-badge:visible').count(),0);
+    assert.deepEqual(await barBounds(),barsAtZero);
+    await click('log');assert.match(await body('#entries'),/반격/);
+    await p.locator('#log-summary summary').click();
+    assert.match(await body('#log-summary'),/풀 하우스\s+완성 \d+ \/ 사용 1/);
+    await click('close');
+    console.log('PASS 조작, 고정, 중복 입력 차단, 일시정지, 반격, 전투 로그');
+    await click('debug');
+    await edit('speed',0);
+    await edit('hand','yacht');
+    await play('dominate');await ready();
+    assert.match(await body('#turn strong'),/추가/);
+    await edit('hand','yacht');
+    assert.ok(await skill('dominate').isDisabled());
+    assert.ok(await skill('disarm').isEnabled());
+    await number('enemyHp',2);
+    await play('slash');
+    await p.waitForSelector('#caption.won');
+    await shot('result');
+    const pending=p.waitForEvent('download');
+    await click('download');
+    const dl=await pending;
+    const log=JSON.parse(await fs.readFile(await dl.path(),'utf8'));
+    assert.equal(log.stats.extraTurns,1);
+    assert.equal(log.stats.rerolls,2);
+    assert.equal(log.result,'승리');
+    assert.equal(log.events.filter(e=>e.type==='몬스터 행동').length,1);
+    assert.equal(log.events.filter(e=>e.type==='스킬').length,3);
+    assert.deepEqual(log.balance.skills.counter,{name:'반격 태세',hand:'full',uses:1,damage:10,block:16,healing:0});
+    assert.equal(log.balance.turns[0].remainingAtUse,3);
+    assert.equal(log.balance.turns[0].rerolls,2);
+    assert.equal(log.balance.totalTurns,log.stats.turns+log.stats.extraTurns);
+    assert.ok(log.events.filter(e=>e.type==='다시 굴리기').every(e=>e.handChanges.before && e.handChanges.after));
+    await click('start'); await ready();
+    assert.equal(await body('#enemy .bar span'),'160 / 160');
+    assert.equal(await body('#hero .bar span'),'50 / 50');
+    assert.equal(await body('#turn strong'),'1턴');
+    assert.equal(await p.locator('.held').count(),0);
+    await click('debug');await number('heroHp',1);
+    await play('slash');await p.waitForSelector('#caption.lost');
+    await click('select');
+    console.log('PASS 야추, 추가 턴, 승패, JSON 파일, 재도전 초기화');
+    await p.setViewportSize({width:1280,height:720});
+    await start('skeleton');
+    await checkLayout(); await checkTooltips();
+    await play('slash');await ready();
+    assert.equal(await body('#enemy .block-badge'),'10');
+    await click('reset');await click('start');await ready();
+    assert.equal(await p.locator('#enemy .block-badge').isVisible(),false);
+    await click('debug');await click('win');
+    await click('select');await start('goblin');
+    await click('debug');
+    await edit('speed',1);
+    await edit('index',1);
+    await click('close');
+    await p.locator('[data-tip=charge]').hover();
+    assert.match(await body('#tooltip'),/이번 턴은 공격 없이[\s\S]*연속 공격 6 × 2/);
+    await click('debug');
+    await edit('index',2);
+    await edit('hand','triple');
+    await click('close');
+    await skill('weaken').hover();
+    assert.match(await body('#tooltip'),/약화 부여/);
+    await p.evaluate(()=>{
+      window.enemyCombo=[];
+      document.addEventListener('animationstart',event=>{
+        if(event.target.matches('#enemy .actor') && ['lunge','retreat'].includes(event.animationName))
+          window.enemyCombo.push(event.animationName);
+        if(event.target.matches('#hero .actor.combo-hit') && event.pseudoElement==='::after')
+          window.enemyCombo.push('slash');
+      });
+    });
+    await play('weaken');
+    const marker=p.locator('#enemy .status [data-tip=weak]');
+    await marker.waitFor({state:'visible'});
+    assert.equal(await p.locator('#hero [data-tip=weak]').count(),0);
+    assert.equal(await marker.locator('img').evaluate(img=>img.naturalWidth),16);
+    assert.equal(await body('#enemy .intent'),'연속 공격 5 × 2');
+    await marker.hover();
+    assert.equal(await body('#tooltip'),'약화: 공격으로 가하는 피해량이 25% 감소합니다.');
+    const weakTip=await p.locator('#tooltip').boundingBox();
+    const enemyStatus=await p.locator('#enemy .status').boundingBox();
+    assert.ok(weakTip.x+weakTip.width<enemyStatus.x && weakTip.y>enemyStatus.y+enemyStatus.height);
+    await shot('weakness');
+    await p.waitForSelector('#hero .numbers .attack');
+    assert.match(await p.locator('#hero .numbers .attack').first().innerText(),/−5/);
+    await ready();
+    assert.deepEqual(await p.evaluate(()=>window.enemyCombo),['lunge','slash','slash','retreat']);
+    assert.equal(await body('#hero .bar span'),'40 / 50');
+    assert.equal(await marker.count(),0);
+    assert.equal(await p.locator('#tooltip').isVisible(),false);
+    await click('debug');
+    await edit('hand','small');
+    await click('close');
+    await p.evaluate(()=>{
+      window.combo=[];
+      document.addEventListener('animationstart',event=>{
+        if(event.target.matches('#hero .actor') && ['lunge','retreat'].includes(event.animationName))
+          window.combo.push(event.animationName);
+        if(event.target.matches('#enemy .actor') && event.pseudoElement==='::after' && event.target.matches('.combo-hit'))
+          window.combo.push('slash');
+      });
+    });
+    await play('flurry'); await ready();
+    assert.deepEqual(await p.evaluate(()=>window.combo),['lunge','slash','slash','slash','retreat']);
+    console.log('PASS 70:30 배치, 주사위 강조, 족보 예시, 힘 모으기, 약화, 연속 베기');
+    await click('debug');await click('lose');
+    await click('select');await start('slime');
+    await click('debug');await edit('speed',4);await click('close');
+    await p.setViewportSize({width:1366,height:768});
+    await shot('slime');
+    for(let i=0;i<9;i++) {
+      if(await p.locator('#caption.won').isVisible()) break;
+      await play('slash');
+      await p.waitForSelector('.skill:enabled,#caption.won');
+    }
+    await p.waitForSelector('#caption.won');
+    console.log('PASS 몬스터 4종, 전투 재시작, 강제 승패, 슬라임 전투 완주, 페이지 오류 없음');
+
+    const openDebug=async()=>{
+      if (!await p.locator('#drawer').isVisible()) await click('debug');
+      if (!await p.locator('#debug-extra').evaluate(el=>el.open)) await p.locator('#debug-extra summary').click();
+    };
+    const pick=id=>p.locator('[data-act="reward-pick"][data-id="'+id+'"]').click();
+    const go=async()=>{await click('advance');await ready();};
+    const win=async()=>{await openDebug();await click('win');};
+    const checkInside=async sel=>{
+      const box=await p.locator(sel).boundingBox();
+      const viewport=p.viewportSize();
+      assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=viewport.width && box.y+box.height<=viewport.height,sel);
+    };
+
+    await click('select');
+    await start('slime');
+    await openDebug();
+    await edit('speed',0);
+    await edit('debugSkill','firstAid');
+    await click('reward-slot'); await click('reward-confirm');
+    assert.equal(await skill('firstAid').count(),1);
+    await click('restoreSkills');
+    assert.equal(await skill('guard').count(),1);
+    await edit('debugReward','relic');
+    await click('reward-pick');
+    assert.equal(await p.locator('#relics .inventory-slot').count(),1);
+    const heldRelic=await p.locator('#relics .inventory-slot').getAttribute('data-id');
+    await edit('removeRelic',heldRelic);
+    assert.equal(await p.locator('#relics .inventory-slot').count(),0);
+    await edit('addPotion','luck');
+    await click('clearPotions');
+    assert.equal(await p.locator('#potions .empty').count(),3);
+    await click('pause'); await click('select'); await click('home');
+    console.log('PASS 개별 전투에서 유물 추가·제거, 스킬 교체·복원, 포션 보관함 초기화, 강제 보상');
+
+    await p.setViewportSize({width:1920,height:1080});
+    const modal=act=>p.locator('#dialog [data-act="'+act+'"]').first();
+    const chooseRoute=async id=>{
+      await p.locator('[data-act=route-pick][data-id="'+id+'"]').click();
+      assert.equal(await p.locator('[data-act=route-pick][aria-pressed=true]').getAttribute('data-id'),id);
+      await click('route-enter');
+    };
+    const siteAction=id=>p.locator('[data-act=site-choice][data-id="'+id+'"]');
+    const waitSite=label=>p.getByRole('heading',{name:label,exact:true}).waitFor();
+    const editExplore=(key,value)=>p.locator('[data-explore-edit="'+key+'"]').selectOption(String(value));
+    const setGold=async n=>{
+      const input=p.locator('[data-explore-edit=gold]');
+      await input.fill(String(n));
+      await input.press('Tab');
+    };
+    const guide=p.locator('#lesson');
+    const shade=p.locator('#lesson-shade');
+    const highlightedDice=()=>p.locator('.die-button.lesson-target').evaluateAll(nodes=>nodes.map(el=>el.dataset.id));
+    const judgeGuide=async text=>{
+      await guide.waitFor({state:'visible'});
+      assert.match(await guide.innerText(),text);
+      await p.waitForFunction(()=>{
+        const canvas=document.querySelector('#lesson-shade');
+        const rect=canvas.getBoundingClientRect();
+        const ctx=canvas.getContext('2d');
+        if (canvas.hidden || !rect.width || canvas.width!==Math.round(rect.width*devicePixelRatio)) return false;
+        const at=(x,y)=>ctx.getImageData(Math.floor((x-rect.left)*canvas.width/rect.width),
+          Math.floor((y-rect.top)*canvas.height/rect.height),1,1).data[3];
+        const targets=[...document.querySelectorAll('.lesson-target')];
+        return at(rect.left+20,rect.top+200)===153 && targets.length>0 && targets.every(el=>{
+          const box=el.getBoundingClientRect();
+          return at(box.left+box.width/2,box.top+box.height/2)===0;
+        });
+      });
+      const guideBox=await guide.boundingBox();
+      for (const selector of ['#hero .status','#enemy .status','#enemy .intent','#hero .actor','#enemy .actor','#console']) {
+        const box=await p.locator(selector).boundingBox();
+        assert.ok(guideBox.x+guideBox.width<=box.x || box.x+box.width<=guideBox.x ||
+          guideBox.y+guideBox.height<=box.y || box.y+box.height<=guideBox.y,selector);
+      }
+    };
+    const stageSkill=async id=>{
+      await skill(id).click();
+      assert.equal(await guide.isVisible(),false);
+      assert.equal(await shade.isVisible(),false);
+      assert.equal(await p.locator('.lesson-target').count(),0);
+      await click('use');
+      assert.equal(await guide.isVisible(),false);
+      assert.equal(await shade.isVisible(),false);
+    };
+
+    await click('settings');
+    await p.locator('[data-pref=combatSpeed]').selectOption('1');
+    await p.locator('[data-pref=travelSpeed]').selectOption('0');
+    await click('resume');
+    await click('adventure');
+    assert.equal(await body('#caption'),'첫 모험');
+    await modal('tutorial').click();
+    await ready();
+    await judgeGuide(/원 페어/);
+    assert.equal(await p.locator('#enemy .dummy').count(),1);
+    assert.equal(await p.locator('[data-act=lesson-start],[data-act=lesson-skip],[data-act=lesson-next]').count(),0);
+    await shot('tutorial-basic');
+    await p.evaluate(()=>{
+      window.trainingActor=document.querySelector('#enemy .actor');
+      window.studyOverlap=false;
+      const check=()=>{
+        if ((!document.querySelector('#lesson').hidden || !document.querySelector('#lesson-shade').hidden) &&
+            document.querySelector('.actor.lunge,.actor.hit,.actor.parry,.actor.retreat,.die-button.rolling'))
+          window.studyOverlap=true;
+      };
+      new MutationObserver(check).observe(document.querySelector('#battle'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+    });
+    await stageSkill('bash');
+    await judgeGuide(/적의 행동 예고/);
+    assert.equal(await body('#turn strong'),'2턴');
+    assert.equal(await body('#hero .bar span'),'48 / 50');
+    assert.equal(await body('#enemy .bar span'),'35 / 43');
+    await p.locator('[data-act=lesson-inspect][data-id=intent]').click();
+    await judgeGuide(/방패 방어/);
+    await stageSkill('guard');
+    await p.waitForFunction(()=>document.querySelector('#hero .block-badge').textContent==='3');
+    assert.equal(await guide.isVisible(),false);
+    await judgeGuide(/주사위를 클릭하면/);
+    await shot('tutorial-lock');
+    assert.equal(await body('#turn strong'),'3턴');
+    assert.equal(await body('#hero .bar span'),'48 / 50');
+    assert.deepEqual(await highlightedDice(),['0','1']);
+    await p.setViewportSize({width:1280,height:720});
+    await judgeGuide(/주사위를 클릭하면/);
+    assert.deepEqual(await highlightedDice(),['0','1']);
+    await p.setViewportSize({width:1920,height:1080});
+    await judgeGuide(/주사위를 클릭하면/);
+    assert.ok(await die(2).isDisabled());
+    assert.ok(await act('roll').isDisabled());
+    await die(0).click();
+    assert.deepEqual(await highlightedDice(),['1']);
+    await die(1).click();
+    await judgeGuide(/고정된 주사위를 다시 클릭하면/);
+    assert.deepEqual(await highlightedDice(),['0']);
+    await die(0).click();
+    await judgeGuide(/다시 눌러 고정/);
+    assert.equal(await die(0).getAttribute('aria-pressed'),'false');
+    await die(0).click();
+    await judgeGuide(/매 턴에는 기본적으로 2회의 추가 리롤/);
+    assert.match(await body('#rolls'),/2회/);
+    await p.locator('[data-act=lesson-inspect][data-id=count]').click();
+    await judgeGuide(/고정하지 않은 주사위만 새로운 숫자/);
+    await shot('tutorial-reroll');
+    await click('roll');
+    await p.waitForSelector('.die-button.rolling');
+    assert.deepEqual(await p.locator('.die-button.rolling').evaluateAll(nodes=>nodes.map(el=>el.dataset.id)),['2','3','4']);
+    assert.equal(await guide.isVisible(),false);
+    assert.equal(await shade.isVisible(),false);
+    await judgeGuide(/원하는 족보를 완성했습니다/);
+    assert.match(await body('#rolls'),/1회/);
+    assert.match(await body('#hands'),/트리플/);
+    await stageSkill('pierce');
+    await ready();
+    assert.equal(await body('#turn strong'),'4턴');
+    assert.equal(await body('#enemy .bar span'),'22 / 43');
+    assert.equal(await guide.isVisible(),false);
+    assert.equal(await shade.isVisible(),false);
+    assert.equal(await p.locator('.lesson-target').count(),0);
+    assert.equal(await p.evaluate(()=>window.trainingActor===document.querySelector('#enemy .actor') && !window.studyOverlap),true);
+    for(let i=0;i<5;i++) {await play('slash');await p.waitForSelector('.skill:enabled,#caption');}
+    await p.getByRole('heading',{name:'훈련 완료',exact:true}).waitFor();
+    await modal('home').click();
+    await p.reload(); await p.waitForLoadState('load');
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('dice-quest-v03')).tutorialCompleted),true);
+    await click('tutorial');
+    await ready();
+    await click('lesson-exit');
+    assert.equal(await p.locator('#home').isVisible(),true);
+    console.log('PASS 튜토리얼 완주, 바깥 60% 암도, 다중 강조, 1280·1920 경계 재계산, 연출과 자유 전투 중 제거');
+
+    await click('settings');
+    await p.locator('[data-pref=combatSpeed]').selectOption('0');
+    await click('resume');
+    await p.evaluate(()=>{Math.random=()=>0;});
+    await click('adventure');
+    assert.equal(await p.locator('[data-act=route-pick]').count(),3);
+    assert.match(await body('.explore-summary'),/50 \/ 50.*30 G/s);
+    assert.equal(await p.locator('#caption').isVisible(),false);
+    await shot('v03-routes');
+    await chooseRoute('road');
+    await waitSite('잊혀진 제단');
+    assert.equal(await p.locator('#console').isVisible(),false);
+    await click('explore-debug');await editExplore('event','cache');await click('resume');
+    await waitSite('버려진 보물 상자'); await siteAction('open').click();
+    await waitSite('여행 상점'); await checkInside('.site-board');
+    assert.match(await body('.explore-summary'),/50 G/);
+    assert.ok(await siteAction('relic-seal').isDisabled());
+    assert.match(await body('[data-act=site-choice][data-id=skill-firstAid]'),/원 페어[\s\S]*회복 4/);
+    assert.doesNotMatch(await body('.site-board'),/undefined/);
+    await shot('v03-shop');
+    await click('explore-debug'); await setGold(140); await click('resume');
+    await siteAction('skill-firstAid').click();
+    await click('deal-cancel');
+    assert.match(await body('.explore-summary'),/140 G/);
+    await siteAction('skill-firstAid').click(); await click('reward-slot'); await click('reward-confirm');
+    assert.match(await body('.explore-summary'),/95 G/);
+    assert.ok(await siteAction('skill-firstAid').isDisabled());
+    await siteAction('potion-health').click();
+    await siteAction('relic-seal').click();
+    assert.match(await body('.explore-summary'),/10 G/);
+    await click('site-leave'); await ready(); await checkLayout();
+    assert.match(await body('#enemy .status'),/고블린/);
+    assert.equal(await body('#battle-gold'),'10 G');
+    assert.equal(await skill('firstAid').count(),1);
+    await openDebug();await number('heroHp',21);await number('heroBlock',17);
+    await edit('addPotion','luck'); await edit('addPotion','shield'); await click('win');
+    await p.locator('[data-act=reward-pick][data-id=guard]').waitFor();
+    assert.equal(await p.locator('[data-act=reward-pick][data-id=guard]').count(),1);
+    await click('reward-skip');await click('reward-skip');
+    assert.match(await body('.explore-header h2'),/2 \/ 2/);
+    assert.match(await body('.explore-summary'),/35 G/);
+    await chooseRoute('ruins');await ready();
+    assert.match(await body('#enemy .status'),/해골 기사/);
+    assert.equal(await body('#hero .bar span'),'21 / 50');
+    assert.equal(await p.locator('#hero .block-badge').isVisible(),false);
+    await win();
+    assert.equal(await p.locator('[data-act=reward-pick][data-id=seal]').count(),0);
+    await pick('gale');await waitSite('잊혀진 제단');await click('site-leave');
+    await waitSite('보물 상자');await click('open-treasure');
+    await siteAction('potion').click();await click('deal-cancel');
+    await siteAction('potion').click();await click('deal-replace');
+    await ready();
+    assert.match(await body('#enemy .status'),/미노타우로스/);
+    assert.equal(await body('#hero .bar span'),'21 / 50');
+    assert.equal(await body('#battle-gold'),'80 G');
+    await win();
+    assert.equal(await body('#caption'),'던전 공략 성공');
+    const runFile=p.waitForEvent('download');
+    await click('run-download');
+    const runLog=JSON.parse(await fs.readFile(await (await runFile).path(),'utf8'));
+    assert.deepEqual(runLog.routes,['road','ruins']);
+    assert.deepEqual(runLog.battles.map(b=>b.enemy),['고블린','해골 기사','미노타우로스']);
+    assert.deepEqual(runLog.events.filter(e=>e.type==='스테이지 이동').map(e=>e.kind),['event','shop','battle','battle','event','treasure','battle']);
+    assert.equal(runLog.gold,80);
+    assert.equal(runLog.skillChanges[0].skillId,'firstAid');
+    assert.equal(runLog.events.find(e=>e.type==='포션 획득'&&e.replaced).replaced,'health');
+    assert.equal(runLog.remainingHp,21);
+    await click('dungeon');
+    assert.match(await body('.explore-summary'),/50 \/ 50.*30 G/s);
+    await click('explore-debug'); await editExplore('area',2);await click('debug-jump');await ready();
+    assert.match(await body('#enemy .status'),/미노타우로스/);
+    await openDebug();await click('lose');
+    assert.equal(await body('#caption'),'던전 공략 실패');
+    await click('dungeon');
+    assert.match(await body('.explore-header h2'),/1 \/ 2/);
+    assert.equal(errors.length,0,errors.join('\n'));
+    console.log('PASS 2개 구간 경로 고정, 이동, 골드·상점 취소, 보물 포션 교체, 보스 강제 진입, 로그와 재도전');
+
+    const skipPage=await browser.newPage({viewport:{width:1280,height:720}});
+    await skipPage.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    await skipPage.locator('[data-act=adventure]').click();
+    const runTransition=async (action,expected)=>{
+      await skipPage.evaluate(()=>{
+        const layer=document.querySelector('#stage-fade');
+        const game=document.querySelector('#game');
+        const visible=()=>[...game.querySelectorAll('.screen:not([hidden])')].map(el=>
+          el.id==='explore'?(el.querySelector('.site-board h2')?.textContent || 'routes'):el.id);
+        const start=visible().join(',');
+        const audit=window.fadeAudit={start,swaps:[],blocked:false,time:0};
+        let before=start,began=null;
+        const sample=()=>{
+          if (!layer.hidden && began===null) {
+            began=performance.now();
+            audit.blocked=Number(getComputedStyle(layer).zIndex)>20 &&
+              game.querySelector('#overlay').inert && [...game.querySelectorAll('.screen')].every(el=>el.inert);
+          }
+          const screens=visible().join(',');
+          if (screens!==before) {
+            before=screens;
+            audit.swaps.push({screens,black:Number(getComputedStyle(layer).opacity),hidden:layer.hidden});
+          }
+          if (layer.hidden && began!==null) {
+            audit.time=performance.now()-began;
+            observer.disconnect();
+          }
+        };
+        const observer=new MutationObserver(sample);
+        observer.observe(game,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-view']});
+      });
+      await action();
+      await skipPage.waitForFunction(()=>window.fadeAudit.time>0);
+      const result=await skipPage.evaluate(()=>window.fadeAudit);
+      assert.ok(result.blocked);
+      assert.deepEqual(result.swaps,[{screens:expected,black:1,hidden:false}]);
+      assert.ok(result.time>=500 && result.time<=850,'페이드 '+result.time+'ms');
+      assert.equal(await skipPage.locator('.walk-hero,.walk-land').count(),0);
+    };
+    const skAct=id=>skipPage.locator('[data-act="'+id+'"]:visible').first();
+    await skipPage.evaluate(()=>{Math.random=()=>0;});
+    await runTransition(()=>skipPage.locator('#dialog [data-act=dungeon]').click(),'routes');
+    await skipPage.locator('[data-act=route-pick][data-id=road]').click();
+    await runTransition(()=>skAct('route-enter').evaluate(el=>{
+      el.click();
+      el.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    }),'잊혀진 제단');
+    await runTransition(()=>skAct('site-leave').click(),'여행 상점');
+    await runTransition(()=>skAct('site-leave').click(),'battle');
+    await skipPage.locator('.skill:enabled').first().waitFor();
+    await skAct('debug').click();
+    await skipPage.locator('[data-edit=speed]').selectOption('0');
+    await skAct('win').click();
+    await skAct('reward-skip').click();
+    await runTransition(()=>skAct('reward-skip').click(),'routes');
+    async function jumpSite(route,index,expected) {
+      if (await skipPage.locator('#battle:visible').count()) {
+        if (!await skipPage.locator('#drawer:visible').count()) await skAct('debug').click();
+        await skipPage.locator('#debug-extra summary').click();
+      }
+      await skAct('explore-debug').click();
+      await skipPage.locator('[data-explore-edit=area]').selectOption('0');
+      await skipPage.locator('[data-explore-edit=route]').selectOption(route);
+      await skipPage.locator('[data-explore-edit=stage]').selectOption(String(index));
+      await runTransition(()=>skAct('debug-jump').click(),expected);
+    }
+    await jumpSite('forest',1,'모닥불 휴식');
+    await jumpSite('mine',1,'보물 상자');
+    await skipPage.reload();
+    await skipPage.locator('[data-act=adventure]').click();
+    await skipPage.locator('[data-act=route-pick]').first().waitFor({state:'visible'});
+    assert.equal(await skipPage.locator('#caption').isVisible(),false);
+    console.log('PASS 경로·이벤트·상점·전투·휴식·보물에 동일한 암전, 완전 암전에서만 교체, 중복 입력 제한, 최초 안내 저장');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>다이스 퀘스트 · Dice Quest</title>
+  <link rel="stylesheet" href="ui/game.css">
+  <script defer src="data/balance.js"></script>
+  <script defer src="data/expedition.js"></script>
+  <script defer src="data/adventure.js"></script>
+  <script defer src="data/tutorial.js"></script>
+  <script defer src="core/dice.js"></script>
+  <script defer src="core/hands.js"></script>
+  <script defer src="core/effects.js"></script>
+  <script defer src="core/loadout.js"></script>
+  <script defer src="core/items.js"></script>
+  <script defer src="core/monster.js"></script>
+  <script defer src="core/battle-log.js"></script>
+  <script defer src="core/battle.js"></script>
+  <script defer src="core/expedition.js"></script>
+  <script defer src="core/sites.js"></script>
+  <script defer src="core/tutorial.js"></script>
+  <script defer src="core/debug.js"></script>
+  <script defer src="ui/art.js"></script>
+  <script defer src="ui/panels.js"></script>
+  <script defer src="ui/expedition.js"></script>
+  <script defer src="ui/adventure.js"></script>
+  <script defer src="ui/animation.js"></script>
+  <script defer src="ui/overlays.js"></script>
+  <script defer src="ui/game.js"></script>
+</head>
+<body>
+<main id="game">
+  <section id="home" class="screen">
+    <h1><img src="assets/title.png" alt="Dice Quest"><span class="subtitle">다이스 퀘스트</span></h1>
+    <div class="menu">
+      <button class="pixel primary" data-act="adventure"><i data-icon="play"></i>새로운 모험</button>
+      <button class="pixel" data-act="tutorial"><i data-icon="book"></i>튜토리얼</button>
+      <button class="pixel" data-act="select"><i data-icon="sword"></i>개별 전투</button>
+      <button class="pixel" data-act="settings"><i data-icon="tools"></i>설정</button>
+    </div>
+  </section>
+  <section id="select" class="screen" hidden>
+    <button class="small back" data-act="home"><i data-icon="back"></i> 돌아가기</button>
+    <h2 class="subtitle">몬스터 선택</h2>
+    <div id="enemies"></div>
+  </section>
+  <section id="explore" class="screen" hidden></section>
+  <section id="battle" class="screen" hidden>
+    <div id="arena">
+      <nav>
+        <button class="small" data-act="log"><i data-icon="log"></i>전투 로그</button>
+        <button class="small" data-act="debug"><i data-icon="tools"></i>테스트</button>
+        <button class="small" data-act="build"><i data-icon="book"></i>유물·스킬</button>
+        <button class="small" data-act="lesson-exit" hidden>훈련 종료</button>
+        <span class="spacer"></span>
+        <button class="small square" data-act="reset" title="전투 재시작" aria-label="전투 재시작"><i data-icon="reset"></i></button>
+        <button class="small square" data-act="pause" title="일시정지 (Esc)" aria-label="일시정지"><i data-icon="pause"></i></button>
+      </nav>
+      <div id="turn"><small id="stage" hidden></small><strong></strong><time></time></div>
+      <div id="relics" class="inventory" aria-label="보유 유물"></div>
+      <div id="potions" class="inventory" aria-label="포션 슬롯"></div>
+      <div id="battle-gold" class="gold" hidden></div>
+      <div id="fighters"></div>
+      <div id="banner" role="status" hidden></div>
+    </div>
+    <div id="console">
+      <section id="tray">
+        <header><i data-icon="die"></i>주사위<span class="spacer"></span><span id="rolls"></span></header>
+        <div id="dice"></div>
+        <div id="hands"></div>
+        <button class="pixel" data-act="roll"><i data-icon="reset"></i>다시 굴리기</button>
+      </section>
+      <section id="moves">
+        <header><i data-icon="sword"></i>전사 스킬<span class="spacer"></span>
+          <button data-act="guide" class="guide"><i data-icon="book"></i>족보 안내</button>
+        </header>
+        <div id="skills"></div>
+        <footer><div id="preview"></div><button class="pixel primary" data-act="use">스킬 사용</button></footer>
+      </section>
+    </div>
+    <canvas id="lesson-shade" aria-hidden="true" hidden></canvas>
+    <div id="lesson" role="status" hidden></div>
+    <div id="tooltip" role="tooltip" hidden></div>
+    <aside id="drawer" hidden></aside>
+  </section>
+  <div id="lights" aria-hidden="true"></div>
+  <button class="small square" id="fullscreen" data-act="fullscreen" title="전체 화면" aria-label="전체 화면"><i data-icon="expand"></i></button>
+  <div id="overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="caption" class="panel" id="dialog"></section></div>
+  <div id="stage-fade" aria-hidden="true" hidden></div>
+</main>
+</body>
+</html>

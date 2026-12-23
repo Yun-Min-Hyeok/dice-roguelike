@@ -1,0 +1,56 @@
+#stage{display:block;color:#bdd0f1;font-size:13rem;letter-spacing:.7rem}
+.inventory{position:absolute;top:74rem;display:flex;gap:5rem;z-index:3}
+#relics{left:26rem}
+#potions{right:26rem}
+.inventory-slot,.item-mark{
+  position:relative;display:grid;place-items:center;flex:none;width:36rem;height:36rem;
+  border:2rem solid #9b8058;background:#151d37;box-shadow:0 2rem #0b1021,inset 0 2rem #4a5376;
+  border-radius:3rem;color:#ffda92
+}
+.inventory-slot .icon,.item-mark .icon{width:23rem;height:23rem}
+.inventory-slot{width:33rem;height:30rem}
+.inventory-slot .icon{width:21rem;height:21rem}
+.inventory-slot.empty{border-color:#53617c;background:#131b2c;opacity:.67}
+.inventory-slot.empty::before{content:"";width:10rem;height:2rem;background:#596a8c}
+.inventory-slot[aria-disabled=true]{filter:saturate(.65) brightness(.72);cursor:help}
+.inventory-slot:focus-visible,.reward-option:focus-visible{outline:2rem solid #fff1aa;outline-offset:2rem}
+.potionHealth{color:#dc4865}.potionShield{color:#3aaaff}.potionLuck{color:#57c98d}
+.potionChange{color:#b07aff}.potionPower{color:#e78535}
+.ring,.goldDie,.medal{color:#f7c96c}
+.bastion,.strap{color:#82bfff}
+.necklace{color:#f292a4}
+.charm{color:#82dfbe}
+.reward-grid,.loadout-grid,.swap-layout,.run-summary{display:grid;gap:10rem;text-align:left}
+.reward-grid{grid-template-columns:repeat(auto-fit,minmax(208rem,1fr));min-width:710rem;margin-bottom:21rem}
+.reward-option,.inventory-card{
+  position:relative;display:flex;align-items:flex-start;justify-content:flex-start;
+  min-width:0;gap:10rem;padding:11rem;text-align:left;white-space:normal;color:#f7e8cb;
+  background:#161f38;border:1rem solid #66779c;border-radius:3rem;font-size:16rem;line-height:1.4
+}
+.reward-option small,.inventory-card small{display:block;margin-top:3rem;color:#c0d0ed;font-size:14rem;font-weight:500}
+.reward-option strong,.inventory-card strong{color:#ffdc87}
+.reward-power{display:block;margin-top:4rem;color:#8be4ed;font-size:15rem}
+.preview-card{border-color:#caae74}
+.swap-layout{grid-template-columns:300rem 350rem;gap:18rem;margin-bottom:18rem}
+.swap-layout h3{margin-bottom:9rem;color:var(--gold);font-size:18rem}
+.swap-slots{display:grid;gap:9rem}
+.swap-cell>.reward-option{width:100%}
+.swap-cell>small{display:block;margin-top:4rem;color:#a9e6f6;font-size:14rem}
+#dialog .potion-dice{display:grid;gap:12rem;margin-bottom:18rem}
+.potion-dice>div{display:flex;justify-content:center;gap:8rem}
+.potion-dice .reward-option{display:grid;justify-items:center;min-width:57rem}
+.potion-dice .face{--face-size:31rem}
+.reward-option[aria-pressed=true]{background:#493d35;border-color:#ffda87;box-shadow:inset 0 0 0 1rem #e4be7e}
+.loadout-heading{text-align:left;color:var(--gold);margin:14rem 0 7rem;font-size:19rem}
+.loadout-grid{grid-template-columns:repeat(3,1fr);width:756rem;margin-bottom:13rem}
+.inventory-card{align-items:center;padding:8rem}
+.inventory-card .item-mark{width:30rem;height:30rem}
+.inventory-card .item-mark .icon{width:20rem;height:20rem}
+.run-summary{grid-template-columns:repeat(2,minmax(300rem,1fr));max-width:900rem}
+#dialog .run-summary .list{margin:12rem 0 18rem}
+#dialog .run-summary .list div{gap:12rem;align-items:baseline}
+.run-summary strong{text-align:right}
+.intermission-log{margin-top:12rem}
+.intermission-log .pixel{font-size:16rem;height:44rem}
+#debug-extra summary{color:var(--gold);cursor:pointer;margin-top:8rem}
+#debug-extra select{max-width:58%}
