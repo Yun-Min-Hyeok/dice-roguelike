@@ -102,9 +102,9 @@
   function fighter(who) {
     const u=battle[who];
     return '<div class="fighter" id="'+who+'" style="--size:'+(u.size||1)+'"><div class="actor">'+sprite(u.sprite)+'</div>'+
-      '<div class="status"><h3>'+icon('heart')+u.name+'<small>'+(u.grade||'')+'</small><span class="conditions"></span></h3>'+
+      '<div class="fighter-hud"><div class="status"><h3>'+icon('heart')+u.name+'<small>'+(u.grade||'')+'</small><span class="conditions"></span></h3>'+
       '<div class="bar"><i></i><span class="hp-text"></span><div class="block-badge" role="img" hidden><b aria-hidden="true"></b></div></div></div>'+
-      '<div class="intent"></div><div class="numbers"></div></div>';
+      '<div class="intent"></div></div><div class="numbers"></div></div>';
   }
   function condition(who, id, active) {
     const area=$('#'+who+' .conditions');

@@ -34,17 +34,25 @@ const {pathToFileURL}=require('node:url');
         const rect=s=>document.querySelector(s).getBoundingClientRect();
         const battle=rect('#battle'), arena=rect('#arena'), skills=document.querySelector('#skills');
         return {
-          ratio:arena.height/battle.height,
+          ratio:Math.abs(arena.height/battle.height-.7)<.001,
           actorsFit:[...document.querySelectorAll('.actor')].every(el=>{
             const r=el.getBoundingClientRect();
             return r.top>=arena.top && r.bottom<=arena.bottom;
+          }),
+          statusFit:[...document.querySelectorAll('.fighter')].every(fighter=>{
+            const r=sel=>fighter.querySelector(sel).getBoundingClientRect();
+            const actor=r('.actor'), status=r('.status'), intent=r('.intent');
+            const fraction=Number(getComputedStyle(fighter).getPropertyValue('--actor-visible-height'));
+            const gap=actor.bottom-actor.height*fraction-status.bottom;
+            return gap>=8 && gap<=35 && Math.abs((status.left+status.right)/2-(actor.left+actor.right)/2)<1 &&
+              (!intent.height || intent.bottom<status.top);
           }),
           skillsFit:skills.scrollHeight<=skills.clientHeight+1 && skills.scrollWidth<=skills.clientWidth+1,
           buttonsFit:rect('#moves .pixel').bottom<=battle.bottom && rect('#tray .pixel').bottom<=battle.bottom,
           noPageScroll:document.documentElement.scrollHeight===innerHeight
         };
       });
-      assert.deepEqual(bounds,{ratio:0.7,actorsFit:true,skillsFit:true,buttonsFit:true,noPageScroll:true});
+      assert.deepEqual(bounds,{ratio:true,actorsFit:true,statusFit:true,skillsFit:true,buttonsFit:true,noPageScroll:true});
     }
     async function checkTooltips() {
       for (const button of await p.locator('.skill').all()) {
@@ -224,22 +232,31 @@ const {pathToFileURL}=require('node:url');
     await click('debug');
     await edit('hand','small');
     await click('close');
+    const barsBeforeCombo=await barBounds();
     await p.evaluate(()=>{
       window.combo=[];
+      window.comboBars=[];
       document.addEventListener('animationstart',event=>{
-        if(event.target.matches('#hero .actor') && ['lunge','retreat'].includes(event.animationName))
+        if(event.target.matches('#hero .actor') && ['lunge','retreat'].includes(event.animationName)) {
           window.combo.push(event.animationName);
+          window.comboBars.push([...document.querySelectorAll('.fighter .bar')].map(el=>{
+            const {x,y,width,height}=el.getBoundingClientRect();
+            return {x,y,width,height};
+          }));
+        }
         if(event.target.matches('#enemy .actor') && event.pseudoElement==='::after' && event.target.matches('.combo-hit'))
           window.combo.push('slash');
       });
     });
     await play('flurry'); await ready();
     assert.deepEqual(await p.evaluate(()=>window.combo),['lunge','slash','slash','slash','retreat']);
+    assert.deepEqual(await p.evaluate(()=>window.comboBars),[barsBeforeCombo,barsBeforeCombo]);
     console.log('PASS 70:30 배치, 주사위 강조, 족보 예시, 힘 모으기, 약화, 연속 베기');
     await click('debug');await click('lose');
     await click('select');await start('slime');
     await click('debug');await edit('speed',4);await click('close');
     await p.setViewportSize({width:1366,height:768});
+    await checkLayout();
     await shot('slime');
     for(let i=0;i<9;i++) {
       if(await p.locator('#caption.won').isVisible()) break;
@@ -437,6 +454,9 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await gold(),'30');
     assert.equal(await p.locator('#potions .empty').count(),3);
     const hudBounds=await p.locator('#resource-hud').boundingBox();
+    const resourceX=async()=>Promise.all(['#resource-gold','.potion-group','.relic-group'].map(async sel=>(await p.locator(sel).boundingBox()).x));
+    const resourceOrder=await resourceX();
+    assert.ok(resourceOrder[0]<resourceOrder[1] && resourceOrder[1]<resourceOrder[2]);
     assert.equal(await p.locator('#caption').isVisible(),false);
     await shot('regions');
     await click('explore-build');
@@ -479,7 +499,9 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await gold(),'95');
     assert.ok(await siteAction('skill-firstAid').isDisabled());
     await siteAction('potion-health').click();
+    const beforeRelic=await resourceX();
     await siteAction('relic-seal').click();
+    assert.deepEqual(await resourceX(),beforeRelic);
     assert.equal(await gold(),'10');
     await p.locator('#potions [data-id=health]').hover();
     assert.match(await body('#tooltip'),/체력 회복 포션[\s\S]*15 회복/);

@@ -8,10 +8,17 @@ nav{display:flex;gap:13rem;position:absolute;left:26rem;top:24rem;right:84rem;z-
 #turn strong{color:var(--gold);font-size:23rem}
 time{font-variant-numeric:tabular-nums;display:block;font-size:15rem;letter-spacing:2rem;color:#dce4f6}
 #banner{top:41%;font-size:23rem;color:#fff3cb}
-.fighter{position:absolute;inset:0;pointer-events:none;--x:24%;--dir:1}
+.fighter{position:absolute;inset:0;pointer-events:none;--x:24%;--dir:1;
+  --actor-floor:8%;--actor-size:calc(min(24.5vh,15vw)*var(--size));--actor-visible-height:.95}
+/* Transparent space above the artwork, including the slime sprite's downward offset. */
+.fighter:has(.s1){--actor-visible-height:.71}
+.fighter:has(.s2){--actor-visible-height:.84}
+.fighter:has(.s3),.fighter:has(.s4),.fighter:has(.dummy){--actor-visible-height:.94}
 #enemy{--x:76%;--dir:-1}
-.status,.actor,.intent,.numbers{position:absolute;left:var(--x);translate:-50%}
-.status{top:max(17%,124rem);width:348rem;line-height:1.25;padding:8rem 13rem 11rem;border-color:#ac986e}
+.fighter-hud,.actor,.numbers{position:absolute;left:var(--x);translate:-50%}
+.fighter-hud{bottom:calc(var(--actor-floor) + var(--actor-size)*var(--actor-visible-height) + clamp(14rem,var(--actor-size)*.075,23rem));
+  display:flex;flex-direction:column-reverse;align-items:center;gap:10rem;z-index:2}
+.status{width:348rem;line-height:1.25;padding:8rem 13rem 11rem;border-color:#ac986e}
 .status h3{display:flex;align-items:center;gap:10rem;font-size:20rem}
 .status h3 small{color:#b9c1d8;font-size:14rem}
 .block,.shield,.counter{color:var(--blue)}
@@ -29,7 +36,7 @@ time{font-variant-numeric:tabular-nums;display:block;font-size:15rem;letter-spac
 .block-badge::before,.block-badge::after{content:"";position:absolute;clip-path:var(--shield-outline);z-index:-1}
 .block-badge::before{inset:0;background:#a1ddff}
 .block-badge::after{inset:3rem;background:linear-gradient(90deg,#3066ac 50%,#25508c 50%);box-shadow:inset 0 5rem #4a91cd}
-.intent{top:calc(max(17%,124rem) + 89rem);padding:6rem 13rem;font-size:17rem;font-weight:800;white-space:nowrap;z-index:1}
+.intent{max-width:min(420rem,42vw);padding:6rem 13rem;font-size:17rem;font-weight:800}
 .intent:empty{display:none}
 .intent [data-tip]{pointer-events:auto;cursor:help}
 .conditions{margin-left:auto;display:flex;align-items:center;gap:5rem}
@@ -38,7 +45,7 @@ time{font-variant-numeric:tabular-nums;display:block;font-size:15rem;letter-spac
 .condition:focus-visible{outline:2rem solid #e4bcff;outline-offset:1rem}
 .attack,.broken,.claw,.spear,.hammer,.sword{color:var(--hot)}
 .heal{color:var(--green)}
-.actor{bottom:8%;width:calc(min(24.5vh,15vw)*var(--size));display:grid;justify-items:center}
+.actor{bottom:var(--actor-floor);width:var(--actor-size);display:grid;justify-items:center}
 .actor:before{bottom:6%;width:84%;background:#0d113898}
 .actor .sprite{width:100%;animation:breathe 1.8s steps(4) infinite;transform-origin:50% 96%}
 #enemy .sprite{animation-delay:-.6s}

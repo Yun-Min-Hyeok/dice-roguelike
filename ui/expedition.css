@@ -1,12 +1,11 @@
 #stage{display:block;color:#bdd0f1;font-size:13rem;letter-spacing:.7rem}
 #resource-hud{position:absolute;top:75rem;left:26rem;right:26rem;display:flex;gap:9rem;z-index:4;pointer-events:none}
-.resource-group{display:flex;align-items:center;gap:9rem;min-height:41rem;padding:2rem 8rem;pointer-events:auto;
+.resource-group{display:flex;flex:none;align-items:center;gap:9rem;min-height:41rem;padding:2rem 8rem;pointer-events:auto;
   color:#e4ebfa;background:#111a30f5;border:1rem solid #967a54;border-radius:3rem;box-shadow:0 3rem #090f20;font-size:14rem;white-space:nowrap}
 .resource-group b{color:#ffe4a0;margin-left:2rem}
 #resource-gold{color:#ffde81;min-width:100rem;font-size:15rem;line-height:1}
 #resource-gold .icon{width:24rem;height:24rem}
 #resource-gold strong{font-size:26rem;font-variant-numeric:tabular-nums}
-.potion-group{margin-left:auto}
 .inventory{display:flex;gap:4rem;align-items:center}
 #relics{max-width:310rem;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#8c734e #111a30}
 .relic-empty{color:#a9bad1;padding:0 4rem}
