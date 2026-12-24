@@ -29,6 +29,7 @@
   function resolveSite(run,key,itemId,slot) {
     const choice=run.site?.choices.find(item=>item.id===key);
     if (!available(run,choice)) return null;
+    const before={gold:run.gold,hp:run.hp};
     let reward;
     if (choice.item) {
       if (!choice.options.includes(itemId)) return null;
@@ -45,7 +46,9 @@
     if (reward) run.record(reward);
     if (run.site.kind==='shop') choice.sold=true;
     else run.phase='advance';
-    return {healed,reward};
+    return {healed,reward,before,after:{gold:run.gold,hp:run.hp},
+      healing:!!choice.heal,goldGained:choice.gold || 0,price:choice.price || 0,hpCost:choice.hpCost || 0,
+      potionSlot:choice.item==='potion' ? (reward.replaced ? slot : run.build.potions.length-1) : null};
   }
   function skipSite(run) {
     if (run.phase!=='site' || !['shop','event'].includes(run.site.kind)) return false;

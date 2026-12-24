@@ -116,9 +116,9 @@
       for (const hole of holes) ctx.strokeRect(...hole);
 
       const arena=battle.querySelector('#arena').getBoundingClientRect();
-      const obstacles=Array.from(battle.querySelectorAll(
-        'nav,#turn,.actor,.status,.intent,#relics,#potions,#battle-gold,#drawer'
-      ),element=>element.getBoundingClientRect()).filter(rect=>rect.width && rect.height);
+      const obstacles=[...battle.querySelectorAll('nav,#turn,.actor,.status,.intent,#drawer'),
+        ...battle.parentElement.querySelectorAll('#resource-hud .resource-group')]
+        .map(element=>element.getBoundingClientRect()).filter(rect=>rect.width && rect.height);
       const {x,y}=placeGuide(arena,guide.getBoundingClientRect(),rectangles,obstacles.concat(rectangles),10*rem);
       guide.style.left=x-frame.left+'px';
       guide.style.top=y-frame.top+'px';

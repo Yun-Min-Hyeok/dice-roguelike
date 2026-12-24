@@ -110,18 +110,50 @@
       '<div class="actions">'+button('resume','취소')+
       (canConfirm?button('potion-confirm','변경 확정',true):'<button class="pixel primary" disabled>변경 확정</button>')+'</div>';
   }
-  function inventory(b) {
-    const relics=b.build.relics.map(id=>{
+  function inventory(build,battle) {
+    const relics=build.relics.map(id=>{
       const r=Q.relics[id];
       return '<span class="inventory-slot" tabindex="0" role="img" aria-label="'+r.name+'" data-tip="relic" data-id="'+id+'">'+icon(r.icon)+'</span>';
-    }).join('');
+    }).join('') || '<span class="relic-empty">없음</span>';
     const potions=Array.from({length:Q.expedition.potionLimit},(_,slot)=>{
-      const id=b.build.potions[slot], p=Q.potions[id];
-      if (!p) return '<button class="inventory-slot empty" disabled aria-label="빈 포션 슬롯"></button>';
-      return '<button class="inventory-slot" data-act="potion" data-tip="potion" data-id="'+id+'" data-slot="'+slot+'" aria-disabled="'+
-        !b.canUsePotion(slot)+'" aria-label="'+p.name+'">'+icon(p.icon)+'</button>';
+      const id=build.potions[slot], p=Q.potions[id];
+      if (!p) return '<span class="inventory-slot empty" role="img" aria-label="'+(slot+1)+'번 포션 슬롯 비어 있음"></span>';
+      const attrs=' class="inventory-slot" data-tip="potion" data-id="'+id+'" data-slot="'+slot+'" aria-label="'+p.name+'"';
+      return (battle ? '<button data-act="potion" aria-disabled="'+!battle.canUsePotion(slot)+'"'+attrs+'>' :
+        '<span tabindex="0" role="img"'+attrs+'>')+icon(p.icon)+(battle?'</button>':'</span>');
     }).join('');
     return {relics,potions};
+  }
+  function siteResult(result,build) {
+    const {reward,before,after,healed,healing,goldGained,price,hpCost}=result;
+    const card=(kind,label,item,quantity,detail,target='')=>'<article class="site-reward" data-reward="'+kind+'">'+
+      '<span class="item-mark"'+(target?' data-reward-target="'+target+'"':'')+'>'+icon(item.icon)+'</span>'+
+      '<div><small>'+label+'</small><h3>'+item.name+' <b class="reward-quantity">'+quantity+'</b></h3><p>'+detail+'</p></div></article>';
+    const cards=[];
+    let slots='';
+    if (reward?.type==='유물 획득') {
+      const item=Q.relics[reward.id];
+      cards.push(card('relic','유물 획득!',item,'×1',item.text,'#relics [data-id='+reward.id+']'));
+    } else if (reward?.type==='포션 획득') {
+      const item=Q.potions[reward.id];
+      const replaced=reward.replaced ? '<small>교체: '+Q.potions[reward.replaced].name+' → '+item.name+'</small>' : '';
+      cards.push(card('potion','포션 획득!',item,'×1',item.text+replaced,'#potions .inventory-slot:nth-child('+(result.potionSlot+1)+')'));
+    } else if (reward?.type==='스킬 교체') {
+      const skill=Q.skillCatalog[reward.skillId];
+      cards.push(card('skill','스킬 교체 완료!',skill,'×1',skillName(reward.previous)+' → '+skill.name+
+        '<small>'+power(skill)+' · '+skillEffect(skill)+'</small>'));
+      slots='<div class="result-skill-slots" aria-label="현재 장착 스킬">'+build.skills.map((id,index)=>{
+        const item=Q.skillCatalog[id];
+        return '<span class="item-mark'+(index===reward.slot?' changed-skill':'')+'" title="'+(index+1)+'번 · '+item.name+'">'+icon(item.icon)+'</span>';
+      }).join('')+'</div>';
+    }
+    if (goldGained) cards.push(card('gold','골드 획득!',{name:'골드',icon:'coin'},'+'+goldGained+' G','보유 골드 '+before.gold+' → '+after.gold+' G'));
+    if (healing) cards.push(card('heal',healed?'체력 회복!':'체력 회복',{name:'체력',icon:'heart'},'+'+healed,'체력 '+before.hp+' → '+after.hp+' / '+Q.warrior.hp));
+    const costs=[price && '골드 −'+price+' G ('+before.gold+' → '+after.gold+' G)',
+      hpCost && '체력 −'+hpCost+' ('+before.hp+' → '+(before.hp-hpCost)+')'].filter(Boolean);
+    return caption('획득 결과')+'<div id="site-rewards">'+cards.join('')+slots+
+      (costs.length?'<div class="site-cost">지불한 비용 · '+costs.join(' · ')+'</div>':'')+'</div>'+
+      '<div class="actions">'+button('site-continue','지역 지도로',true)+'</div>';
   }
   function debugTools(b,option) {
     const row=(label,key,options)=>'<label>'+label+'<select data-edit="'+key+'">'+option('','선택',true)+
@@ -136,5 +168,5 @@
       '<div class="line"><button class="small" data-act="clearPotions">포션 초기화</button><button class="small" data-act="restoreSkills">스킬 복원</button></div>'+
       '<button class="small" data-act="dungeon-reset">던전 초기화</button>';
   }
-  Q.expeditionUI={reward,compare,loadoutView,result,potionDialog,inventory,debugTools,choice,skillCard,itemCard};
+  Q.expeditionUI={reward,compare,loadoutView,result,potionDialog,inventory,siteResult,debugTools,choice,skillCard,itemCard};
 })(DQ);

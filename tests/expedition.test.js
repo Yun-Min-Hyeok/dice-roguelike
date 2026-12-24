@@ -464,7 +464,8 @@ test('랜덤 이벤트의 비용과 후보, 보물 보상, 휴식의 상한과 1
   assert.deepEqual([altar.hp,altar.gold],[10,29]);
   const full=visit('event',{hp:10,build:{relics:Object.keys(Q.relics)}});
   assert.equal(full.site.choices[0].options.length,0);
-  assert.ok(Q.resolveSite(full,'prayer'));
+  const prayer=Q.resolveSite(full,'prayer');
+  assert.deepEqual([prayer.before,prayer.after,prayer.price,prayer.healed],[{gold:30,hp:10},{gold:0,hp:25},30,15]);
   assert.equal(full.hp,25);
   assert.equal(Q.resolveSite(full,'prayer'),null);
   const smith=visit('event',{gold:30});
@@ -478,7 +479,8 @@ test('랜덤 이벤트의 비용과 후보, 보물 보상, 휴식의 상한과 1
   const chest=visit('treasure',{build:{potions:['power','shield','luck']}});
   Q.openTreasure(chest);
   assert.equal(Q.resolveSite(chest,'potion','health'),null);
-  assert.ok(Q.resolveSite(chest,'potion','health',2));
+  const potion=Q.resolveSite(chest,'potion','health',2);
+  assert.deepEqual([potion.reward.id,potion.reward.replaced,potion.potionSlot,chest.build.potions[2]],['health','luck',2,'health']);
   assert.equal(Q.resolveSite(chest,'gold'),null);
   assert.equal(chest.gold,30);
   const rest=visit('rest',{hp:47});

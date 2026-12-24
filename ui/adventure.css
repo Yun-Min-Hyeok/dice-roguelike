@@ -5,12 +5,12 @@
 #explore[data-view="regions"]{background:linear-gradient(#0f1832df,#10172de9),url(../assets/valley.png) center/cover}
 .explore-header{
   position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:30rem;
-  padding:28rem 85rem 24rem 55rem;background:linear-gradient(#10182def,#10182dc9 80%,transparent)
+  min-height:127rem;padding:20rem 85rem 24rem 55rem;background:linear-gradient(#10182def,#10182dc9 80%,transparent)
 }
 .explore-header h2{font-size:36rem;color:#ffdf90;letter-spacing:1rem}
-.explore-summary{display:flex;align-items:center;gap:20rem;margin-top:7rem;font-size:17rem;color:#f8eed5}
-.explore-summary>div{display:flex;align-items:center;gap:5rem;color:#c4d6f0}
-.explore-summary span:has(>.icon):not(.explore-hp){display:inline-flex;color:#f6d78b;margin-left:2rem}
+.explore-heading{display:flex;align-items:center;gap:18rem}
+.explore-hp{white-space:nowrap;color:#f8eed5;font-size:17rem}
+.explore-hp .icon{color:#ff8d99}
 .gold{color:#ffdc78;font-weight:900}
 .explore-tools{display:flex;align-items:center;gap:8rem}
 .explore-tools .pixel{height:42rem;font-size:15rem}
@@ -74,7 +74,6 @@
 .settings-list{min-width:420rem;display:grid;gap:10rem;margin:0 0 18rem}
 .settings-list label{display:flex;align-items:center;justify-content:space-between;gap:20rem}
 .settings-list select,.settings-list input{padding:6rem 9rem;color:#f2e8d1;background:#182641;border:1rem solid #7184a5;min-width:126rem}
-#battle-gold{position:absolute;left:26rem;top:112rem;padding:2rem 10rem;border:1rem solid #a37e43;border-radius:3rem;background:#12182fee;font-size:16rem;z-index:3}
 #arena.training{background-image:linear-gradient(#0b153155,transparent 40%),url(../assets/training.png)}
 .actor .dummy{background:url(../assets/dummy.png) center/contain no-repeat}
 #stage-fade{position:fixed;inset:0;background:#000;z-index:30;opacity:0}

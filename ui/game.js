@@ -13,7 +13,7 @@
   $('#lights').innerHTML=Array.from({length:40},(_,i)=>'<i style="left:'+Math.random()*97+'%;bottom:'+Math.random()*34+'%;animation-delay:-'+Math.random()*8+'s;animation-duration:'+(4+i%5)+'s"></i>').join('');
 
   function syncInput() {
-    document.querySelectorAll('.screen,#fullscreen').forEach(el=>el.inert=fade.active || !!dialog);
+    document.querySelectorAll('.screen,#fullscreen,#resource-hud').forEach(el=>el.inert=fade.active || !!dialog);
     $('#overlay').inert=fade.active;
   }
   function screen(id) {
@@ -32,15 +32,17 @@
     $('#lights').hidden=['select','explore'].includes(id);
     $('#lights').style.bottom=id==='battle'?'var(--console-height)':'0';
     document.querySelectorAll('.screen').forEach(el=>el.hidden=el.id!==id);
+    $('#resource-hud').hidden=!['battle','explore'].includes(id);
     syncInput();
   }
-  function showModal(type) {
+  function showModal(type,result) {
     if (battle) battle.pause(!!type);
     dialog=type;
     clearTooltip();
     $('#game').classList.toggle('paused',!!type && type!=='result');
     $('#overlay').hidden=!type;
     syncInput();
+    if (battle) renderResources();
     if (type) {
       let markup;
       switch (type) {
@@ -59,6 +61,7 @@
             '<div class="actions">'+P.button('tutorial','튜토리얼 시작')+P.button('dungeon','바로 모험 시작',true)+'</div>';
           break;
         case 'siteDeal': markup=A.deal(run,dealChoice); break;
+        case 'siteResult': markup=E.siteResult(result,run.build); break;
         case 'exploreDebug': markup=A.debugView(debugRun,exploreEdit); break;
         case 'lessonDone':
           markup=P.caption('훈련 완료')+'<p>나무 인형을 쓰러뜨렸습니다.</p>'+P.button('home','메인 화면',true);
@@ -120,10 +123,8 @@
     $('#turn strong').textContent=b.stats.turns+'턴'+(b.extra?' · 추가':'');
     $('time').textContent=P.time(b.elapsed);
     $('#stage').hidden=!run;
-    $('#battle-gold').hidden=!run;
     if (run) {
       $('#stage').textContent=run.region ? (run.area+1)+'지역 · '+run.region.name+' · '+run.stage.stageIndex+'단계' : '최종 보스';
-      $('#battle-gold').textContent=run.gold+' G';
     }
     for (const who of ['hero','enemy']) {
       const u=b[who];
@@ -160,12 +161,27 @@
     return [['damage','sword','attack'],['block','shield','block'],['counter','counter','block'],['heal','heart','heal']]
       .filter(([k])=>s[k]).map(([k,id,color])=>'<span class="value '+color+'">'+icon(id)+s[k]+(k==='damage' && s.hits?'×'+s.hits:'')+'</span>').join('');
   }
+  function renderResources() {
+    const activeBattle=battle && (!run || run.phase==='battle') ? battle : null;
+    const build=activeBattle?.build || run?.build;
+    if (!build) return;
+    const items=E.inventory(build,activeBattle);
+    for (const [id,markup] of Object.entries(items)) {
+      const element=$('#'+id);
+      if (element.resourceMarkup===markup) continue;
+      if (element.contains(tipAnchor)) clearTooltip();
+      element.innerHTML=markup;
+      element.resourceMarkup=markup;
+    }
+    $('#relic-count').textContent=build.relics.length;
+    $('#potion-count').textContent=build.potions.length+'/'+Q.expedition.potionLimit;
+    $('#resource-gold').hidden=!run;
+    if (run) $('#resource-gold strong').textContent=run.gold;
+  }
   function controls(refreshDrawer=true) {
     const b=battle, disabled=!b.ready?' disabled':'';
     clearTooltip(false);
-    const items=E.inventory(b);
-    $('#relics').innerHTML=items.relics;
-    $('#potions').innerHTML=items.potions;
+    renderResources();
     const rolls='남은 리롤　<b>'+b.left+'회</b>';
     $('#rolls').innerHTML=lesson?.phase==='count' && b.ready ?
       '<button data-act="lesson-inspect" data-id="count">'+rolls+'</button>' : rolls;
@@ -233,6 +249,7 @@
     const {phase}=run;
     view.dataset.view=['regions','map'].includes(phase)?phase:'site';
     view.innerHTML=phase==='regions'?A.regionList(run,regionChoice):phase==='map'?A.mapScene(run):A.siteScene(run);
+    renderResources();
   }
   function renderExplore() {
     screen('explore');
@@ -271,6 +288,12 @@
       updateExplore();
       return;
     }
+    if (['event','treasure'].includes(run.site.kind)) {
+      updateExplore();
+      showModal('siteResult',result);
+      celebrateSiteReward();
+      return;
+    }
     if (run.site.kind==='rest') {
       const current=run, token=screenToken, duration=movementTime(Q.motion.rest);
       updateExplore();
@@ -278,6 +301,25 @@
       if (run!==current || screenToken!==token) return;
     }
     continueRun();
+  }
+  function celebrateSiteReward() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const source of document.querySelectorAll('[data-reward-target]')) {
+      const target=$(source.dataset.rewardTarget);
+      if (!target) continue;
+      const from=source.getBoundingClientRect(), to=target.getBoundingClientRect();
+      const ghost=source.cloneNode(true);
+      delete ghost.dataset.rewardTarget;
+      ghost.classList.add('reward-flight');
+      ghost.setAttribute('aria-hidden','true');
+      Object.assign(ghost.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'});
+      $('#game').append(ghost);
+      const dx=to.left+to.width/2-from.left-from.width/2, dy=to.top+to.height/2-from.top-from.height/2;
+      const flight=ghost.animate([{opacity:0,transform:'scale(1)'},{opacity:1,transform:'scale(1.1)',offset:.18},
+        {opacity:1,transform:'translate('+dx+'px,'+dy+'px) scale(.65)',offset:.92},
+        {opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.55)'}],{duration:650,delay:350,easing:'ease-in-out'});
+      flight.finished.then(()=>ghost.remove(),()=>ghost.remove());
+    }
   }
   function chooseSite(id) {
     const option=run.site.choices.find(c=>c.id===id);
@@ -399,6 +441,7 @@
       } else showModal('reward');
     } else if (run?.claim(id,slot)) {
       rewardChoice={};
+      renderResources();
       if (run.phase==='reward') showModal('reward'); else continueRun();
     }
   }
@@ -467,7 +510,7 @@
       }
       showModal('exploreDebug');
       if (debugRun===run && !battle) updateExplore();
-      if (debugRun===run && battle) status();
+      if (debugRun===run && battle) {status();renderResources();}
     }
   });
   let tipAnchor=null;
@@ -484,7 +527,9 @@
   }
   function tooltip(event) {
     const anchor=event.target.closest('.skill,[data-tip]');
-    if (!anchor || !battle || dialog) return clearTooltip();
+    if (!anchor || dialog) return clearTooltip();
+    const itemTip=['relic','potion'].includes(anchor.dataset.tip);
+    if (!battle && !itemTip) return clearTooltip();
     if (anchor===tipAnchor) return;
     clearTooltip();
     const tip=$('#tooltip');
@@ -496,10 +541,10 @@
     } else if (anchor.dataset.tip==='charge') {
       const next=Q.intentFor(battle.enemy,battle.index+1);
       tip.innerHTML='<strong>힘 모으기</strong><p>이번 턴은 공격 없이 다음 행동을 준비합니다. 별도의 피해 배율은 없습니다.</p><small>다음 행동 · '+Q.describe(next)+'</small>';
-    } else if (['relic','potion'].includes(anchor.dataset.tip)) {
+    } else if (itemTip) {
       const isPotion=anchor.dataset.tip==='potion';
       const item=(isPotion?Q.potions:Q.relics)[anchor.dataset.id];
-      const unavailable=isPotion && !battle.canUsePotion(Number(anchor.dataset.slot));
+      const unavailable=isPotion && (!battle || !battle.canUsePotion(Number(anchor.dataset.slot)));
       tip.innerHTML='<strong>'+item.name+'</strong><p>'+item.text+'</p>'+
         (unavailable?'<small>현재 사용할 수 없습니다.</small>':'');
     } else {
@@ -571,6 +616,12 @@
       case 'explore-build': showModal('overview'); break;
       case 'site-choice': chooseSite(id); break;
       case 'site-leave': if (Q.skipSite(run)) continueRun(); break;
+      case 'site-continue':
+        if (dialog==='siteResult') {
+          document.querySelectorAll('.reward-flight').forEach(element=>element.remove());
+          continueRun();
+        }
+        break;
       case 'open-treasure': if (Q.openTreasure(run)) updateExplore(); break;
       case 'deal-pick': prepareDeal(id); break;
       case 'deal-replace': transact(dealChoice.key,id,slot); break;
@@ -648,7 +699,7 @@
     }
   });
   document.addEventListener('keydown',event=>{
-    if (fade.active||event.key!=='Escape'||event.repeat||battle?.result) return;
+    if (fade.active||event.key!=='Escape'||event.repeat||battle?.result||dialog==='siteResult') return;
     if (dialog) {testReward=null; rewardChoice={}; dealChoice={}; potionChoice={}; showModal('');}
     else if (panel) {panel='';renderDrawer();}
     else if (battle) showModal(lesson?'lessonPause':'pause');

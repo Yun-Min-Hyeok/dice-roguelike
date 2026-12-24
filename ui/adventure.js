@@ -8,17 +8,6 @@
     event:['question','지역에 맞는 무작위 사건'],treasure:['chest','상자를 열고 보상 선택'],
     entry:['door','지역 탐험 시작'],exit:['door','지역 공략 완료']};
   const stockItem=(kind,id)=>kind==='relic'?Q.relics[id]:kind==='potion'?Q.potions[id]:Q.skillCatalog[id];
-  function summary(run) {
-    const items=(ids,catalog,fallback)=>ids.length ? ids.map(id=>{
-      const item=catalog[id];
-      return '<span title="'+item.name+'" aria-label="'+item.name+'">'+icon(item.icon)+'</span>';
-    }).join('') : '<small>'+fallback+'</small>';
-    const hp=run.phase==='battle'?run.battle.hero.hp:run.hp;
-    const build=run.phase==='battle'?run.battle.build:run.build;
-    return '<div class="explore-summary"><span class="explore-hp">'+icon('heart')+' '+hp+' / '+Q.warrior.hp+
-      '</span><strong class="gold">'+run.gold+' G</strong><div>유물 '+items(build.relics,Q.relics,'없음')+
-      '</div><div>포션 '+items(build.potions,Q.potions,'없음')+'</div></div>';
-  }
   function mapGraph(region,run) {
     const nodes=Object.values(region.nodes);
     const current=run?.nodeId;
@@ -74,7 +63,8 @@
       '<section class="region-map region-'+region.id+'"><p>현재 위치에서 밝게 연결된 스테이지를 선택하세요.</p>'+mapGraph(region,run)+'</section>';
   }
   function header(title,run) {
-    return '<header class="explore-header"><div><h2>'+title+'</h2>'+summary(run)+'</div>'+
+    return '<header class="explore-header"><div class="explore-heading"><h2>'+title+'</h2><span class="explore-hp" aria-label="현재 체력">'+
+      icon('heart')+' '+run.hp+' / '+Q.warrior.hp+'</span></div>'+
       '<div class="explore-tools"><span class="region-progress">지역 '+(run.area+1)+' / '+run.regionCount+'</span>'+
       button('explore-build','유물·스킬')+button('home','메인 화면')+
       (Q.debug?button('explore-debug','테스트'):'')+'</div></header>';

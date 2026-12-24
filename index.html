@@ -58,9 +58,6 @@
         <button class="small square" data-act="pause" title="일시정지 (Esc)" aria-label="일시정지"><i data-icon="pause"></i></button>
       </nav>
       <div id="turn"><small id="stage" hidden></small><strong></strong><time></time></div>
-      <div id="relics" class="inventory" aria-label="보유 유물"></div>
-      <div id="potions" class="inventory" aria-label="포션 슬롯"></div>
-      <div id="battle-gold" class="gold" hidden></div>
       <div id="fighters"></div>
       <div id="banner" role="status" hidden></div>
     </div>
@@ -81,10 +78,15 @@
     </div>
     <canvas id="lesson-shade" aria-hidden="true" hidden></canvas>
     <div id="lesson" role="status" hidden></div>
-    <div id="tooltip" role="tooltip" hidden></div>
     <aside id="drawer" hidden></aside>
   </section>
   <div id="lights" aria-hidden="true"></div>
+  <aside id="resource-hud" aria-label="보유 자원" hidden>
+    <div id="resource-gold" class="resource-group" aria-label="보유 골드" hidden><i data-icon="coin"></i><strong></strong><span>G</span></div>
+    <div class="resource-group relic-group"><span>유물 <b id="relic-count"></b></span><div id="relics" class="inventory" aria-label="보유 유물"></div></div>
+    <div class="resource-group potion-group"><span>포션 <b id="potion-count"></b></span><div id="potions" class="inventory" aria-label="포션 슬롯"></div></div>
+  </aside>
+  <div id="tooltip" role="tooltip" hidden></div>
   <button class="small square" id="fullscreen" data-act="fullscreen" title="전체 화면" aria-label="전체 화면"><i data-icon="expand"></i></button>
   <div id="overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="caption" class="panel" id="dialog"></section></div>
   <div id="stage-fade" aria-hidden="true" hidden></div>
