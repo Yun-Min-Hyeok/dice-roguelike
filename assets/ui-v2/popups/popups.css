@@ -1,0 +1,127 @@
+/* Dice Quest v2 · root font-size in this project is 1 design pixel. */
+.dq-popup,.dq-tip {
+  --gold:#ffda88;
+  box-sizing:border-box;
+  color:#fff3d5;
+  font:600 19rem/1.45 "Malgun Gothic",sans-serif;
+  overflow-wrap:anywhere;
+  word-break:keep-all;
+  image-rendering:pixelated;
+  max-width:min(100%,calc(100vw - 24px));
+}
+.dq-popup *,.dq-tip *{box-sizing:border-box}
+.dq-popup {
+  position:relative;
+  text-align:center;
+  padding:26rem 32rem;
+  background:linear-gradient(#202f50,#121d36 70%);
+  border:3rem solid #dba858;
+  border-radius:0;
+  box-shadow:0 0 0 4rem #090f20,0 9rem #070b17,0 16rem 32rem #02091a70;
+}
+.dq-popup::before,.dq-popup::after{content:"";position:absolute;pointer-events:none}
+.dq-popup::before{inset:5rem;border:1rem solid #796044}
+.dq-popup::after{
+  inset:0;
+  background:
+    linear-gradient(#b17234,#b17234) left 4rem top 4rem/8rem 8rem no-repeat,
+    linear-gradient(#b17234,#b17234) left 4rem bottom 4rem/8rem 8rem no-repeat,
+    linear-gradient(#b17234,#b17234) right 4rem top 4rem/8rem 8rem no-repeat,
+    linear-gradient(#b17234,#b17234) right 4rem bottom 4rem/8rem 8rem no-repeat,
+    linear-gradient(#ffe19b,#ffe19b) left 2rem top 2rem/12rem 12rem no-repeat,
+    linear-gradient(#ffe19b,#ffe19b) left 2rem bottom 2rem/12rem 12rem no-repeat,
+    linear-gradient(#ffe19b,#ffe19b) right 2rem top 2rem/12rem 12rem no-repeat,
+    linear-gradient(#ffe19b,#ffe19b) right 2rem bottom 2rem/12rem 12rem no-repeat,
+    linear-gradient(#512e19,#512e19) left 0rem top 0rem/16rem 16rem no-repeat,
+    linear-gradient(#512e19,#512e19) left 0rem bottom 0rem/16rem 16rem no-repeat,
+    linear-gradient(#512e19,#512e19) right 0rem top 0rem/16rem 16rem no-repeat,
+    linear-gradient(#512e19,#512e19) right 0rem bottom 0rem/16rem 16rem no-repeat;
+}
+.dq-popup>h2{
+  margin:0;font-size:29rem;line-height:1.3;display:flex;align-items:center;
+  gap:16rem;justify-content:center;text-shadow:0 3rem #0b1221;color:var(--gold);
+}
+.dq-popup>h2::before,.dq-popup>h2::after{
+  content:"";height:2rem;background:linear-gradient(90deg,transparent,#c79954);width:70rem;
+}
+.dq-popup>h2::after{transform:rotate(180deg)}
+.dq-pause{width:358rem}
+.dq-popup .stack{display:grid;gap:14rem;margin:24rem 0 6rem}
+.dq-popup button.pixel{
+  cursor:pointer;color:inherit;font:700 21rem/1.35 "Malgun Gothic",sans-serif;
+  text-shadow:0 2rem #091022;min-height:56rem;height:auto;white-space:normal;
+  background:linear-gradient(#394e79,#24375e);padding:8rem 12rem;
+  box-shadow:inset 0 3rem #ffffff24,inset 0 -4rem #10183470,0 0 0 3rem #0a1021,0 5rem #070e20;
+  border:2rem solid #ac8957;border-radius:4rem;clip-path:none;
+}
+.dq-popup .pixel::before,.dq-popup .pixel::after{content:none}
+.dq-popup button.pixel.primary{background:linear-gradient(#d84631,#a22125);border-color:#ffca6b}
+.dq-popup button.pixel:enabled:is(:hover,:focus-visible){border-color:#ffda79;filter:brightness(1.18)}
+.dq-popup button.pixel:focus-visible{outline:2rem solid #fff1ac;outline-offset:3rem}
+.dq-popup button.pixel:enabled:active{translate:0 3rem;filter:brightness(.87)}
+.dq-popup button.pixel:disabled{cursor:default;filter:grayscale(.85) brightness(.63)}
+.dq-tip{
+  width:440rem;padding:21rem 24rem;border:2rem solid #ba9251;
+  box-shadow:0 0 0 3rem #090e20,0 7rem #060c1c88;background:#101a31;text-align:left;
+}
+.dq-tip>strong{
+  font-size:23rem;color:var(--gold);display:flex;align-items:center;gap:14rem;
+  padding-bottom:14rem;border-bottom:1rem solid #56617b;
+}
+.dq-tip>strong img{width:42rem;height:42rem}
+.dq-tip .list>div{display:flex;justify-content:space-between;align-items:center;gap:8rem;min-height:38rem;color:#bbcbe4;border:0;font-size:19rem;padding:3rem 0}
+.dq-tip .list{margin-top:8rem}
+.dq-tip .list strong{color:#fff6df;text-align:right}
+.dq-tip .list>div:last-child{min-height:49rem;margin-top:6rem;border-block:1rem solid #495371}
+.dq-tip .list>div:last-child strong{color:#ff997d;font-size:23rem}
+.dq-tip p{margin:14rem 0 0;font-size:18rem;color:#e2e9fa;line-height:1.65}
+.dq-tip small{display:block;color:#b8cceb}
+.dq-relic{width:398rem}.dq-relic p b{color:#ffd474}
+.dq-tip .dice-example{display:inline-flex;gap:5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.dq-tip .face{
+  display:inline-grid;width:27rem;height:27rem;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  background:url(../die-classic-white.png) center/contain no-repeat;padding:4rem;place-items:center;box-shadow:none;
+}
+.dq-tip .face b{background:#171627;border-radius:50%;width:5rem;height:5rem;box-shadow:none}
+.dq-reward{width:1170rem;padding:23rem 36rem}
+.dq-reward>p{color:#c2d1ea;margin:8rem 0 20rem;font-size:18rem}
+.dq-reward .reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,286rem),1fr));gap:18rem;min-width:0;margin:0}
+.dq-reward .reward-option{
+  display:flex;align-items:center;justify-content:flex-start;min-height:154rem;text-align:left;gap:18rem;
+  padding:16rem;background:#1a2946;border-color:#536584;box-shadow:0 0 0 2rem #0a1020,inset 0 3rem #ffffff08;
+}
+.dq-reward .reward-option:is(:enabled:hover,:focus-visible,[aria-pressed=true]){
+  background:#33354a;border-color:#f4c563;box-shadow:inset 0 0 0 3rem #8d673c,0 0 0 2rem #090f20;
+}
+.dq-reward .item-mark{flex:none;display:grid;place-items:center;border:0;background:none;box-shadow:none;width:76rem;height:76rem}
+.dq-reward .reward-option img{width:76rem;height:76rem}
+.dq-reward .reward-option strong{color:#fff3d5}
+.dq-reward .reward-option small{display:block;font:500 17rem/1.55 "Malgun Gothic",sans-serif;color:#d1dbef;margin-top:8rem}
+.dq-popup .actions{display:flex;justify-content:center;gap:14rem;flex-wrap:wrap}
+.dq-popup .actions button{margin-top:22rem;width:214rem;min-height:48rem;font-size:18rem}
+
+/* Live game integration. Existing modal/tooltip behavior and DOM IDs are retained. */
+#dialog.dq-popup{padding:26rem 32rem;max-width:calc(100% - 32rem);max-height:95vh;overflow:auto;min-width:min(420rem,calc(100% - 32rem));}
+#dialog.dq-popup::before{box-shadow:inset 0 0 0 1rem #4b3d31}
+#dialog.dq-popup #caption{font-size:29rem;line-height:1.3;margin:0 0 20rem;}
+#dialog.dq-popup.dq-pause{min-width:0;width:358rem;}
+#dialog.dq-popup.dq-pause #caption{margin-bottom:0}
+#dialog.dq-popup:has(.settings-list){min-width:min(485rem,calc(100% - 32rem))}
+#dialog.dq-reward{width:1170rem;padding:23rem 36rem}
+#dialog.dq-reward #caption{margin-bottom:8rem}
+#dialog.dq-reward>p{margin:8rem 0 20rem;color:#c2d1ea}
+#dialog.dq-popup .actions>.pixel{min-width:0;max-width:100%}
+#dialog.dq-popup .reward-option:enabled:hover{border-color:#f4c563;background:#33354a}
+#dialog.dq-popup .reward-option:focus-visible{outline:2rem solid #fff1ac}
+#dialog.dq-popup .reward-option:disabled{filter:grayscale(.85) brightness(.63)}
+#tooltip.dq-tip{width:min(440rem,calc(100vw - 16px));max-width:calc(100vw - 16px);padding:21rem 24rem;border:2rem solid #ba9251;box-shadow:0 0 0 3rem #090e20,0 7rem #060c1c88;background:#101a31;font-size:18rem;line-height:1.45}
+#tooltip.dq-relic{width:min(398rem,calc(100vw - 16px))}
+#tooltip.dq-tip:not(:has(>strong)){width:min(365rem,calc(100vw - 16px));padding:12rem 15rem}
+#tooltip.dq-tip>strong{font-size:23rem}
+#tooltip.dq-tip .list{margin-top:8rem}
+#tooltip.dq-tip .list div{min-height:38rem;font-size:19rem;padding:3rem 0;gap:8rem}
+#tooltip.dq-tip .list strong{font-size:19rem;color:#fff6df}
+#tooltip.dq-tip .list div:last-child{min-height:49rem;margin-top:6rem;border-block:1rem solid #495371}
+#tooltip.dq-tip .list div:last-child strong{color:#ff997d;font-size:23rem}
+#tooltip.dq-tip .face{--face-size:27rem;box-shadow:none}
+#tooltip.dq-tip .face b{width:5rem;background:#171627;box-shadow:none}
