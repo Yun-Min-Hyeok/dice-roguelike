@@ -170,12 +170,12 @@ test('3연타의 개별 흡수, 초과 피해 및 처치 시 조기 종료',()=>
   set(b,'small',{enemyBlock:6});
   const combo=play(b,'flurry').filter(e=>e.who==='hero');
   assert.deepEqual(combo.map(e=>e.type),['windup','impact','impact','impact']);
-  assert.deepEqual(combo.slice(1).map(e=>e.continueCombo),[true,true,false]);
+  assert.deepEqual(combo.slice(1).map(e=>e.comboHit),[1,2,3]);
   assert.deepEqual(b.log.filter(e=>e.who==='hero').map(e=>e.lost),[0,4,5]);
   set(b,'large',{enemyHp:1,index:2});
   const impacts=play(b,'flurry').filter(e=>e.type==='impact');
   assert.equal(impacts.length,1);
-  assert.equal(impacts[0].continueCombo,false);
+  assert.equal(impacts[0].comboHit,1);
   assert.equal(b.stats.dealt,10);
   assert.equal(b.hero.hp,45);
   assert.equal(b.result,'승리');
@@ -188,22 +188,22 @@ test('무장 해제는 공격만 취소하며 패턴은 앞으로 진행',()=>{
     assert.equal(b.hero.hp,50);
     assert.equal(b.enemy.block,block);
     assert.equal(b.index,(index+1)%b.enemy.pattern.length);
-    assert.equal(b.effects.cancel,false);
+    assert.equal(b.enemy.effects.cancel,false);
   }
 });
 test('약화는 한 행동에서 타격별로 적용한 뒤 소멸',()=>{
   const b=make('goblin');
   set(b,'triple',{index:1});
   Q.applyEnemyDebuff(b,'weak');
-  assert.equal(b.effects.weak,0);
+  assert.equal(b.enemy.effects.weak,0);
   set(b,'triple',{index:2});
   Q.applyEnemyDebuff(b,'weak');
   Q.applyEnemyDebuff(b,'weak');
-  assert.equal(b.effects.weak,0.25);
+  assert.equal(b.enemy.effects.weak,0.25);
   const events=play(b,'weaken');
   assert.equal(events.find(e=>e.type==='intent').text,'연속 공격 5 × 2');
   assert.equal(b.stats.taken,10);
-  assert.equal(b.effects.weak,0);
+  assert.equal(b.enemy.effects.weak,0);
   play(b,'slash');
   assert.equal(b.stats.taken,18);
 });
@@ -286,6 +286,44 @@ test('사망 시 후속타, 반격, 새 턴 없음',()=>{
   set(g,'pair',{heroHp:3,index:2});
   play(g,'slash');
   assert.equal(g.log.filter(e=>e.who==='enemy').length,1);
+});
+
+test('개체별 대상 검증은 선택 확정 전 자원을 소비하지 않는다',()=>{
+  const b=new Q.Battle('slime',()=>0,()=>0,{enemies:[Q.enemies.slime,Q.enemies.goblin]});
+  b.settle();
+  set(b,'triple');
+  const ids=b.enemies.map(enemy=>enemy.unitId);
+  const before=b.dice.values.slice(), left=b.left;
+  assert.deepEqual(b.targetPlan(Q.skillCatalog.weaken),{ids,manual:true});
+  assert.equal(b.use('weaken'),null);
+  assert.equal(b.use('weaken','unknown'),null);
+  assert.deepEqual([b.dice.values,b.left,b.ready],[before,left,true]);
+  const events=b.use('weaken',ids[1]);
+  assert.equal(b.use('slash',ids[0]),null);
+  const hits=[...events].filter(event=>event.type==='impact');
+  assert.equal(hits[0].target,ids[1]);
+  assert.deepEqual(hits.filter(event=>event.target==='hero').map(event=>event.amount),[5,6]);
+  assert.deepEqual(b.enemies.map(enemy=>enemy.actionIndex),[1,1]);
+  assert.deepEqual(b.enemies.map(enemy=>enemy.effects.weak),[0,0]);
+  b.enemies[0].hp=0;
+  b.settle();
+  assert.equal(b.use('slash',ids[0]),null);
+  assert.deepEqual(b.targetPlan(Q.skillCatalog.slash),{ids:[ids[1]],manual:false});
+  assert.ok(b.use('slash'));
+});
+
+test('전체, 무작위, 자신 대상이 같은 스킬 명령 경로를 사용한다',()=>{
+  for (const [type,targets] of [['all',['enemy','enemy-2']],['random',['enemy-2']],['self',['hero']]]) {
+    const b=new Q.Battle('slime',()=>.9,()=>0,{enemies:[Q.enemies.slime,Q.enemies.slime]});
+    const original=type==='self'?Q.skillCatalog.guard:Q.skillCatalog.slash;
+    // 가상의 유형을 적용하는 테스트이며 게임 데이터에 스킬을 추가하지 않는다.
+    Object.defineProperty(b,'skills',{value:[{...original,target:type,enabled:true,dice:[],factor:1,modifiers:[]}]});
+    b.settle();
+    [...b.use(original.id)];
+    assert.deepEqual(b.log.find(event=>event.type==='스킬').targets,targets);
+    assert.deepEqual(b.log.filter(event=>event.type==='타격' && event.who==='hero').map(event=>event.target),
+      type==='self'?[]:targets);
+  }
 });
 test('테스트 설정, 일시정지 제외, 종료 시 시간 고정, 로그 내보내기와 초기화',()=>{
   let t=10;

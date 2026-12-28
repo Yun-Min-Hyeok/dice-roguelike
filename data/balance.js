@@ -10,18 +10,18 @@ globalThis.DQ = {
     full: '풀 하우스', four: '포카인드', large: '라지 스트레이트', yacht: '야추'
   },
   skills: [
-    { id:'slash', name:'베기', damage:5, icon:'sword' },
-    { id:'guard', name:'방패 방어', hand:'pair', block:8, icon:'shield' },
-    { id:'bash', name:'강타', hand:'pair', damage:8, icon:'hammer' },
-    { id:'shieldBash', name:'방패 강타', hand:'two', damage:8, block:5, icon:'shield' },
-    { id:'weaken', name:'무력화 타격', hand:'triple', damage:8, debuff:'weak', icon:'broken' },
-    { id:'pierce', name:'집중 타격', hand:'triple', damage:12, pierce:true, icon:'spear' },
-    { id:'flurry', name:'연속 베기', hand:'small', damage:5, hits:3, icon:'claw' },
-    { id:'counter', name:'반격 태세', hand:'full', block:16, counter:10, icon:'counter' },
-    { id:'will', name:'전장의 의지', hand:'full', heal:8, block:8, icon:'heart' },
-    { id:'disarm', name:'무장 해제', hand:'four', damage:16, cancel:true, icon:'broken' },
-    { id:'flow', name:'전투의 흐름', hand:'large', damage:16, bonus:1, icon:'wind' },
-    { id:'dominate', name:'전장의 지배자', hand:'yacht', damage:25, extra:true, icon:'crown' }
+    { id:'slash', target:'single', name:'베기', damage:5, icon:'sword' },
+    { id:'guard', target:'self', name:'방패 방어', hand:'pair', block:8, icon:'shield' },
+    { id:'bash', target:'single', name:'강타', hand:'pair', damage:8, icon:'hammer' },
+    { id:'shieldBash', target:'single', name:'방패 강타', hand:'two', damage:8, block:5, icon:'shield' },
+    { id:'weaken', target:'debuff', name:'무력화 타격', hand:'triple', damage:8, debuff:'weak', icon:'broken' },
+    { id:'pierce', target:'single', name:'집중 타격', hand:'triple', damage:12, pierce:true, icon:'spear' },
+    { id:'flurry', target:'single', name:'연속 베기', hand:'small', damage:5, hits:3, icon:'claw' },
+    { id:'counter', target:'self', name:'반격 태세', hand:'full', block:16, counter:10, icon:'counter' },
+    { id:'will', target:'self', name:'전장의 의지', hand:'full', heal:8, block:8, icon:'heart' },
+    { id:'disarm', target:'debuff', name:'무장 해제', hand:'four', damage:16, cancel:true, icon:'broken' },
+    { id:'flow', target:'single', name:'전투의 흐름', hand:'large', damage:16, bonus:1, icon:'wind' },
+    { id:'dominate', target:'single', name:'전장의 지배자', hand:'yacht', damage:25, extra:true, icon:'crown' }
   ],
   enemies: {
     slime: { name:'슬라임', grade:'일반', hp:30, sprite:1, size:0.77, trait:'공격 사이에 방어를 굳힌다.',

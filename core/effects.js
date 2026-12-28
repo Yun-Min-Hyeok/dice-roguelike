@@ -12,15 +12,15 @@
     return gained;
   }
   function status() {
-    return {weak:0,cancel:false,counter:0,bonus:0,power:0,nextAttack:0,
+    return {counter:0,bonus:0,power:0,nextAttack:0,
       nextBlock:0,keepBlock:false,nextRolls:0};
   }
-  function applyEnemyDebuff({effects, intent}, id) {
+  function applyEnemyDebuff(battle,id,target=battle.enemy) {
     const debuff = Q.statusEffects[id];
-    if (intent.damage && debuff) effects[id] = debuff.attackReduction;
+    if (target.hp>0 && battle.intentOf(target).damage && debuff) target.effects[id] = debuff.attackReduction;
   }
-  function applySkill(battle, skill) {
-    const { hero, effects, intent } = battle;
+  function applySkill(battle, skill, targets) {
+    const { hero, effects } = battle;
     const block = skill.block || 0;
     hero.block += block;
     const healed = battle.heal(skill.heal || 0);
@@ -30,14 +30,17 @@
     if (skill.nextBlock) effects.nextBlock=skill.nextBlock;
     if (skill.keepBlock) effects.keepBlock=true;
     if (skill.nextRolls) effects.nextRolls=skill.nextRolls;
-    if (skill.debuff) applyEnemyDebuff(battle, skill.debuff);
-    if (intent.damage && skill.cancel) effects.cancel = true;
-    return {block, healed, counter:effects.counter, weak:effects.weak, cancel:effects.cancel,
+    for (const enemy of targets.filter(unit=>unit.hp>0)) {
+      if (skill.debuff) applyEnemyDebuff(battle,skill.debuff,enemy);
+      if (skill.cancel && battle.intentOf(enemy).damage) enemy.effects.cancel=true;
+    }
+    return {block, healed, counter:effects.counter, weak:Math.max(0,...targets.map(enemy=>enemy.effects.weak)),
+      cancel:targets.some(enemy=>enemy.effects.cancel),
       bonus:effects.bonus, nextAttack:skill.nextAttack||0,nextBlock:skill.nextBlock||0,
       keepBlock:!!skill.keepBlock,nextRolls:skill.nextRolls||0};
   }
   function expire(effects) {
-    effects.counter = effects.weak = 0;
+    effects.weak = 0;
     effects.cancel = false;
   }
   Object.assign(Q, { damage, recover, status, applyEnemyDebuff, applySkill, expire });

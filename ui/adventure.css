@@ -78,6 +78,9 @@
 .actor .dummy{background:url(../assets/dummy.png) center/contain no-repeat}
 #stage-fade{position:fixed;inset:0;background:#000;z-index:30;opacity:0}
 #lesson-shade{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#lesson-shade.explanation{pointer-events:auto;cursor:pointer}
+#lesson small{display:block;margin-top:5rem;color:#ffdc86}
+#lesson.free-practice{top:112rem;left:50%;translate:-50% 0;width:max-content}
 #lesson{position:absolute;width:min(470rem,32%);z-index:8;
   padding:9rem 16rem;text-align:center;pointer-events:none;font-size:16rem;line-height:1.5;
   color:#fff4d9;background:#121a32f5;border:1rem solid #d2a553;border-radius:3rem}
@@ -85,3 +88,79 @@
 #rolls [data-act="lesson-inspect"]{display:inline-block;font:inherit;padding:1rem 5rem}
 #dialog:has(.settings-list){min-width:485rem}
 @media(prefers-reduced-motion:reduce){.camp-hero.resting{animation:none}}
+
+/* v2.0 art direction integration */
+#explore .explore-header{background:linear-gradient(#080f22ef,#0b162bd6 74%,transparent);padding-top:16rem}
+.explore-tools .pixel,.menu .pixel,.site-board .pixel{clip-path:none;border:2rem solid #bc9155;box-shadow:0 0 0 3rem #0a0f20,0 5rem #080d19,inset 0 3rem #ffffff26;background:linear-gradient(#394e79,#24375e);padding-bottom:0}
+.explore-tools .pixel:before,.explore-tools .pixel:after,.menu .pixel:before,.menu .pixel:after,.site-board .pixel:before,.site-board .pixel:after{display:none}
+#home .menu .primary,.site-board .primary{background:linear-gradient(#d84631,#a22125);border-color:#ffca6b}
+#home .menu{gap:15rem}
+.region-map,.region-detail{background:#0b1528df;border-color:#c39454;box-shadow:0 0 0 4rem #0d1021,0 10rem #090c1888,inset 0 0 0 5rem #10182b,inset 0 0 0 6rem #8b6b45}
+.region-map{margin-top:54rem;padding:28rem 32rem;background:linear-gradient(#10182ae6,#091224d4)}
+.region-map p,.region-detail p{color:#e1e6f0}
+.region-detail{background:linear-gradient(#0d1729f5,#0c1428d9),#141e32}
+.region-card{border-color:#586581}.region-card>span{background:linear-gradient(transparent,#081125ec 38%);padding-top:40rem}
+.map-node{width:118rem;height:80rem;gap:1rem;background:#10182b;border:2rem solid #75849b;border-radius:9rem;box-shadow:0 4rem #070d1b,0 0 0 3rem #0b1020;font-size:16rem;color:#f4eddd}
+.map-node .icon{height:40rem;width:46rem;object-fit:contain}
+.map-node.next{background:#19253c;border-color:#ffcf69;box-shadow:0 0 0 3rem #61401c,0 0 25rem #ffb0304d}
+.map-node.future{color:#c2cde1}.region-map .future img{opacity:.74}
+.map-node.current{background:#19253c;border-color:#fff2b3;box-shadow:0 0 0 4rem #e3b962,0 5rem #0c1420}.map-warrior{width:62rem;top:-33rem;right:-24rem}
+.map-links .future{stroke:#8093ab;stroke-dasharray:6 6}.map-links .next{stroke-width:5;stroke:#ffcc66}.map-links .done{stroke:#89e6ab}
+.map-node.done{border-color:#9ed4aa}.map-node.passed{opacity:.52}.map-check{padding:0;background:none;border:none;width:28rem}.map-check .icon{width:28rem;height:28rem}
+.map-composition img.icon{width:28rem;height:26rem}
+#explore .site-board{width:min(610rem,64%);right:6%;padding:36rem 38rem;max-height:79%;text-align:center;background:linear-gradient(#1b2a48fa,#0d162dfc);border-color:#dfa655;box-shadow:0 0 0 4rem #090f1d,0 9rem #080d1b,inset 0 0 0 6rem #182038,inset 0 0 0 7rem #896b4a}
+#explore .site-board:has(.shop-options){width:min(815rem,64%)}
+.site-board h2{margin-bottom:25rem;font-size:32rem}
+.site-board footer{margin-top:24rem}
+.site-options{gap:14rem}.site-option{font-size:20rem;padding:18rem;min-height:68rem;border-color:#627698;background:#233352;justify-content:center}
+.shop-options .site-option{justify-content:flex-start;display:grid;grid-template-columns:56rem 1fr;gap:8rem 14rem;align-content:center;padding:13rem 18rem}
+.shop-options .site-option .offer-price{grid-column:2;margin:0;font-size:17rem}
+.shop-options .site-option small{font-size:16rem;line-height:1.38}
+.shop-options .site-option:disabled{opacity:.76;filter:saturate(.4)}
+.shop-options .site-option:first-child{grid-template-columns:56rem 1fr auto}
+.shop-options .site-option:first-child .offer-price{grid-column:3}
+.shop-options .site-option .item-mark,.inventory-card .item-mark,.swap-layout .item-mark,.site-reward .item-mark{background:none;box-shadow:none;border:0;width:54rem;height:54rem}
+.shop-options .site-option img.icon,.inventory-card .item-mark img.icon,.swap-layout .item-mark img.icon,.site-reward .item-mark img.icon{width:48rem;height:48rem}
+#dialog .loadout-grid{width:min(1000rem,80vw);gap:8rem}
+.inventory-card{align-items:center;background:#172642;border:1rem solid #394e70}
+#dialog .swap-layout{grid-template-columns:380rem 430rem;gap:30rem}
+#dialog .swap-layout .reward-option{align-items:center;padding:15rem;gap:16rem}
+#dialog .swap-layout .reward-option small{font-size:16rem}
+#dialog .swap-layout .reward-option[aria-pressed=true]{border-color:#ffcf69;background:#41362c}
+#dialog .reward-power{font-size:17rem}
+#dialog .potion-dice .face{--face-size:45rem}
+#dialog .potion-dice .reward-option{min-width:85rem}
+#dialog .list div{padding:6rem 0}
+#dialog .run-summary{width:min(1050rem,80vw);max-width:1050rem}
+#dialog .region-result .list{margin:5rem 0;padding:4rem 12rem}
+#dialog .region-result .list div{font-size:15rem;padding:4rem 0;gap:12rem}
+#dialog .region-result .list div span{flex:none}
+#dialog .run-summary .list div{padding:3rem 0}
+#dialog .region-result .list strong{text-align:right}
+#dialog .actions button{margin-top:8rem}
+#dialog .guide-hand{background:#172844;border-color:#455979}
+#dialog .settings-list label{padding:8rem 0;border-bottom:1rem solid #405477}
+#dialog .settings-list select{border:2rem solid #b9915f}
+#dialog .result-emblem{height:90rem;display:block;margin:0 auto 12rem}
+#dialog .won{color:#ffd678}#dialog .lost{color:#ff9781}
+#drawer{background:linear-gradient(#1b2845,#10192e);padding:20rem;border:2rem solid #ca9b5b;width:510rem}
+#drawer #entries div{padding:10rem 3rem}
+#lesson{background:#101a31;border:2rem solid #e0af64;box-shadow:0 0 0 3rem #080d1c;padding:17rem 21rem;font-size:18rem}
+#select .foe{background:linear-gradient(#1c2c4c,#0e172e);border:2rem solid #be965b}
+#select .foe .grade{color:#ffdc87}
+#select .foe .ground{background:radial-gradient(ellipse,#395679,transparent 68%)}
+#select .foe strong{color:#ffdc87}
+
+
+/* Generated event art is decorative; text and choices remain live HTML. */
+#explore[data-view="site"] .site-back.event-art{background-size:cover,100% 100%;filter:none}
+.map-tip{width:280rem;line-height:1.3}
+.map-node.next:hover,.map-node.next:focus-visible{background:#344a73}
+.explore-tools .pixel:hover:not(:disabled),.menu .pixel:hover:not(:disabled),.site-board .pixel:hover:not(:disabled){filter:brightness(1.16)}
+.explore-tools .pixel:active,.menu .pixel:active,.site-board .pixel:active{transform:translateY(2rem)}
+.site-option:hover:not(:disabled){background:#344a73;border-color:#ffcf69}
+img.icon,.result-emblem,.combat-fx{image-rendering:pixelated;object-fit:contain}
+.target-select .icon{height:38rem;width:38rem}
+.actor.hit:after,.actor.heavy-hit:after{content:none}
+.combat-fx{position:absolute;pointer-events:none;inset:12% -8%;width:116%;height:76%;z-index:2;animation:flash var(--fx-time) steps(5) forwards}
+@media(prefers-reduced-motion:reduce){.combat-fx{animation:none}}

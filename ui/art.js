@@ -39,7 +39,21 @@
     strap:'M2 2h6v2h3V2h3v4h-2v5h2v3h-4v-2H6v2H2v-4h2V6H2zM6 6v4h4V6z',
     medal:'M1 1h6v5h2V1h6v4l-4 4v4h-1v2H6v-2H5V9L1 5zM7 9v3h2V9z'
   };
+  const hud=new Set(['heart','sword','shield','counter','weak','cancel','charge','heavy-attack','dual-attack','attack-defense']);
+  const items=new Set([...Object.values(Q.potions),...Object.values(Q.relics)].map(item=>item.icon));
+  const skillArtIds=new Set([...Q.skills,...Q.replacementSkills].map(skill=>skill.id));
+  function pixelIcon(id,file) {
+    return '<img class="icon '+id+'" src="assets/ui-v2/'+file+'.png" alt="" aria-hidden="true" draggable="false">';
+  }
+  function skillIcon(skill) {
+    return skillArtIds.has(skill.id) ? pixelIcon('skill-art','skills/'+skill.id) : icon(skill.icon);
+  }
   function icon(id) {
+    if (['play','pause','expand','shrink','back','close','book','log','tools','reset','save','target'].includes(id)) return pixelIcon(id,'adventure/'+id);
+    if (id==='locked') return pixelIcon(id,'lock');
+    if (id==='coin') return pixelIcon(id,'items/gold');
+    if (items.has(id)) return pixelIcon(id,'items/'+id);
+    if (hud.has(id)) return pixelIcon(id,'hud/'+id);
     if (id.startsWith('potion')) {
       const marks={
         potionHealth:'M7 8h2v2h2v2H9v2H7v-2H5v-2h2z',
@@ -63,5 +77,5 @@
     const locations = [[],[5],[3,7],[3,5,7],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
     return '<span class="face n'+n+'">'+locations[n].map(x => '<b style="grid-area:'+Math.ceil(x/3)+'/'+((x-1)%3+1)+'"></b>').join('')+'</span>';
   }
-  Object.assign(Q, {icon,sprite,die});
+  Object.assign(Q, {icon,skillIcon,sprite,die});
 })(DQ);

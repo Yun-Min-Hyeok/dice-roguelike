@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>다이스 퀘스트 · Dice Quest</title>
   <link rel="stylesheet" href="ui/game.css">
+  <link rel="stylesheet" href="assets/ui-v2/popups/popups.css">
   <script defer src="data/balance.js"></script>
   <script defer src="data/expedition.js"></script>
   <script defer src="data/adventure.js"></script>
@@ -31,7 +32,7 @@
 </head>
 <body>
 <main id="game">
-  <section id="home" class="screen">
+  <section id="home" class="screen" hidden>
     <h1><img src="assets/title.png" alt="Dice Quest"><span class="subtitle">다이스 퀘스트</span></h1>
     <div class="menu">
       <button class="pixel primary" data-act="adventure"><i data-icon="play"></i>새로운 모험</button>
@@ -57,7 +58,7 @@
         <button class="small square" data-act="reset" title="전투 재시작" aria-label="전투 재시작"><i data-icon="reset"></i></button>
         <button class="small square" data-act="pause" title="일시정지 (Esc)" aria-label="일시정지"><i data-icon="pause"></i></button>
       </nav>
-      <div id="turn"><small id="stage" hidden></small><strong></strong><time></time></div>
+      <div id="turn"><small id="stage" hidden></small><strong></strong></div>
       <div id="fighters"></div>
       <div id="banner" role="status" hidden></div>
     </div>
@@ -73,14 +74,14 @@
           <button data-act="guide" class="guide"><i data-icon="book"></i>족보 안내</button>
         </header>
         <div id="skills"></div>
-        <footer><div id="preview"></div><button class="pixel primary" data-act="use">스킬 사용</button></footer>
+        <footer><div id="preview"></div></footer>
       </section>
     </div>
-    <canvas id="lesson-shade" aria-hidden="true" hidden></canvas>
-    <div id="lesson" role="status" hidden></div>
     <aside id="drawer" hidden></aside>
   </section>
   <div id="lights" aria-hidden="true"></div>
+  <canvas id="lesson-shade" hidden></canvas>
+  <div id="lesson" role="status" hidden></div>
   <aside id="resource-hud" aria-label="보유 자원" hidden>
     <div id="resource-gold" class="resource-group" aria-label="보유 골드" hidden><i data-icon="coin"></i><strong></strong><span>G</span></div>
     <div class="resource-group potion-group"><span>포션 <b id="potion-count"></b></span><div id="potions" class="inventory" aria-label="포션 슬롯"></div></div>

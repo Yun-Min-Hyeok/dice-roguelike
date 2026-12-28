@@ -4,6 +4,12 @@ const path=require('node:path');
 const root=fs.realpathSync(path.join(__dirname,'..'));
 const output=path.join(root,'dist');
 const groups={
+  'assets/ui-v2':['wood.png','wood-frame.png','button-frame.png','die-classic-white.png','lock.png'],
+  'assets/ui-v2/adventure':["entry.png","elite.png","shop.png","rest.png","event.png","treasure.png","exit.png","done.png","next.png","won.png","lost.png","play.png","pause.png","expand.png","shrink.png","back.png","close.png","book.png","log.png","tools.png","reset.png","save.png","target.png","hit.png","heavy.png","block.png","heal.png","charge.png","weak.png","altarForest.webp","altarMine.webp","cacheMine.webp","cacheRoad.webp","fountain.webp","herbalist.webp","smith.webp","open.webp"],
+  'assets/ui-v2/hud':['heart','sword','shield','weak','counter','cancel','charge','heavy-attack','dual-attack','attack-defense','hp-frame'].map(id=>id+'.png'),
+  'assets/ui-v2/items':['gold','potionHealth','potionShield','potionLuck','potionChange','potionPower','seal','ring','bastion','goldDie','necklace','charm','strap','medal'].map(id=>id+'.png'),
+  'assets/ui-v2/popups':['popups.css'],
+  'assets/ui-v2/skills':['firstAid','ironStance','fury','charge','oath','crush','regroup','unyielding','slash','guard','bash','shieldBash','weaken','pierce','flurry','counter','will','disarm','flow','dominate'].map(id=>id+'.png'),
   assets:['actors.png','campfire.png','dummy.png','hall.png','route-0.png','route-1.png',
     'route-2.png','route-3.png','route-4.png','route-5.png','shop.png','title.png',
     'training.png','treasure.png','valley.png','weak.png'],

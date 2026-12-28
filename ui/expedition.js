@@ -1,7 +1,8 @@
 (function (Q) {
   const {icon,die}=Q;
   const {button,caption,list,time,power,skillEffect}=Q.panels;
-  const itemMark=item=>'<span class="item-mark">'+icon(item.icon)+'</span>';
+  const itemIcon=item=>item.id && Q.skillCatalog[item.id] ? Q.skillIcon(item) : icon(item.icon);
+  const itemMark=item=>'<span class="item-mark">'+itemIcon(item)+'</span>';
   const skillName=id=>Q.skillCatalog[id].name;
   const names=(ids,catalog)=>ids.length ? ids.map(id=>catalog[id].name).join(', ') : '없음';
   function choice(act,label,id='',slot='',pressed=null) {
@@ -127,7 +128,7 @@
   function siteResult(result,build) {
     const {reward,before,after,healed,healing,goldGained,price,hpCost}=result;
     const card=(kind,label,item,quantity,detail,target='')=>'<article class="site-reward" data-reward="'+kind+'">'+
-      '<span class="item-mark"'+(target?' data-reward-target="'+target+'"':'')+'>'+icon(item.icon)+'</span>'+
+      '<span class="item-mark"'+(target?' data-reward-target="'+target+'"':'')+'>'+itemIcon(item)+'</span>'+
       '<div><small>'+label+'</small><h3>'+item.name+' <b class="reward-quantity">'+quantity+'</b></h3><p>'+detail+'</p></div></article>';
     const cards=[];
     let slots='';
@@ -144,7 +145,7 @@
         '<small>'+power(skill)+' · '+skillEffect(skill)+'</small>'));
       slots='<div class="result-skill-slots" aria-label="현재 장착 스킬">'+build.skills.map((id,index)=>{
         const item=Q.skillCatalog[id];
-        return '<span class="item-mark'+(index===reward.slot?' changed-skill':'')+'" title="'+(index+1)+'번 · '+item.name+'">'+icon(item.icon)+'</span>';
+        return '<span class="item-mark'+(index===reward.slot?' changed-skill':'')+'" title="'+(index+1)+'번 · '+item.name+'">'+itemIcon(item)+'</span>';
       }).join('')+'</div>';
     }
     if (goldGained) cards.push(card('gold','골드 획득!',{name:'골드',icon:'coin'},'+'+goldGained+' G','보유 골드 '+before.gold+' → '+after.gold+' G'));
@@ -166,7 +167,7 @@
       row('보상 강제 열기','debugReward',[['skill','스킬'],['relic','유물'],['potion','포션']])+
       '<button class="small" data-act="explore-debug">탐험 테스트</button>'+
       '<div class="line"><button class="small" data-act="clearPotions">포션 초기화</button><button class="small" data-act="restoreSkills">스킬 복원</button></div>'+
-      '<button class="small" data-act="dungeon-reset">던전 초기화</button>';
+      '<div class="line"><button class="small" data-act="dungeon-reset">던전 초기화</button><button class="small" data-act="tutorial-test">튜토리얼 초기화</button></div>';
   }
   Q.expeditionUI={reward,compare,loadoutView,result,potionDialog,inventory,siteResult,debugTools,choice,skillCard,itemCard};
 })(DQ);
