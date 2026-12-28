@@ -17,14 +17,14 @@
     power:{name:'힘의 포션', icon:'potionPower', text:'이번 스킬의 공격 피해가 50% 증가합니다. 반격에는 적용되지 않습니다.', attack:0.5}
   };
   Q.replacementSkills = [
-    {id:'firstAid',name:'응급처치',hand:'pair',heal:4,icon:'heart'},
-    {id:'ironStance',name:'철벽 자세',hand:'two',block:12,icon:'shield'},
-    {id:'fury',name:'맹렬한 일격',hand:'triple',damage:10,nextAttack:0.4,icon:'sword'},
-    {id:'charge',name:'돌진',hand:'small',damage:10,nextBlock:5,icon:'wind'},
-    {id:'oath',name:'수호자의 맹세',hand:'full',block:10,keepBlock:true,icon:'shield'},
-    {id:'crush',name:'분쇄',hand:'four',damage:18,breakBlock:true,icon:'hammer'},
-    {id:'regroup',name:'전열 정비',hand:'large',block:12,nextRolls:2,icon:'die'},
-    {id:'unyielding',name:'불굴의 전사',hand:'yacht',damage:20,heal:15,icon:'crown'}
+    {id:'firstAid',target:'self',name:'응급처치',hand:'pair',heal:4,icon:'heart'},
+    {id:'ironStance',target:'self',name:'철벽 자세',hand:'two',block:12,icon:'shield'},
+    {id:'fury',target:'single',name:'맹렬한 일격',hand:'triple',damage:10,nextAttack:0.4,icon:'sword'},
+    {id:'charge',target:'single',name:'돌진',hand:'small',damage:10,nextBlock:5,icon:'wind'},
+    {id:'oath',target:'self',name:'수호자의 맹세',hand:'full',block:10,keepBlock:true,icon:'shield'},
+    {id:'crush',target:'single',name:'분쇄',hand:'four',damage:18,breakBlock:true,icon:'hammer'},
+    {id:'regroup',target:'self',name:'전열 정비',hand:'large',block:12,nextRolls:2,icon:'die'},
+    {id:'unyielding',target:'single',name:'불굴의 전사',hand:'yacht',damage:20,heal:15,icon:'crown'}
   ];
   Q.skillCatalog = Object.fromEntries([...Q.skills,...Q.replacementSkills].map(skill=>[skill.id,skill]));
   Q.expedition = {

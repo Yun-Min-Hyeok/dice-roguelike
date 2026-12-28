@@ -55,5 +55,5 @@
   const stageNames={entry:'입구',normal:'일반 전투',elite:'정예 전투',shop:'상점',rest:'휴식',
     event:'랜덤 이벤트',treasure:'보물',exit:'출구',boss:'보스 전투'};
   Q.stageName = stage => stageNames[stage.nodeType || stage.kind];
-  Q.motion = {stageFade:600, rest:560, monsterCombo:{hit:245,retreat:315}};
+  Q.motion = {stageFade:600, rest:560};
 })(DQ);
