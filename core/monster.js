@@ -22,28 +22,38 @@
     return describe({...intent, damage:attackPower(intent, effects)});
   }
   function* act(battle) {
-    const { enemy, effects, intent } = battle;
+    for (const enemy of battle.livingEnemies) {
+      yield* actEnemy(battle,enemy);
+      if (battle.result) return;
+    }
+    battle.effects.counter=0;
+  }
+  function* actEnemy(battle,enemy) {
+    const {effects,unitId}=enemy;
+    const intent=battle.intentOf(enemy);
     enemy.block = 0;
     const amount = attackPower(intent, effects);
-    battle.record('몬스터 행동', {action:describe(intent), attack:amount, ...effects});
+    battle.record('몬스터 행동', {enemyId:unitId,action:describe(intent), attack:amount, ...effects});
     yield { type:'intent', text:describeIntent(intent, effects) };
     if (intent.block || intent.charge) {
       enemy.block += intent.block || 0;
-      yield { type:'buff', who:'enemy', block:intent.block, charge:intent.charge };
+      yield { type:'buff', who:unitId, block:intent.block, charge:intent.charge };
     }
     if (amount) {
       const hits=intent.hits || 1;
       for (let i=0; i<hits; i++) {
-        yield* battle.strike('enemy',amount,false,false,hits>1?{index:i,hits}:null);
+        yield* battle.strike(unitId,'hero',amount,{strong:intent.strong,combo:hits>1?{index:i,hits}:null});
         if (battle.result) return;
       }
-      if (effects.counter) {
-        yield* battle.strike('hero', effects.counter, false, true);
+      if (battle.effects.counter) {
+        const amount=battle.effects.counter;
+        battle.effects.counter=0;
+        yield* battle.strike('hero',unitId,amount,{counter:true});
         if (battle.result) return;
       }
     }
     Q.expire(effects);
-    battle.index = (battle.index+1) % enemy.pattern.length;
+    enemy.actionIndex = (enemy.actionIndex+1) % enemy.pattern.length;
   }
   Object.assign(Q, {intentFor, attackPower, describe, describeIntent, act});
 })(DQ);

@@ -5,28 +5,38 @@
     return key+':'+new URL('.',globalThis.location.href).pathname;
   }
   function loadSettings() {
-    const defaults={promptSeen:false,tutorialCompleted:false,combatSpeed:1,travelSpeed:1};
+    const defaults={requiredTutorialV1:'battle',combatSpeed:1,travelSpeed:1};
     try {
       const saved=JSON.parse(globalThis.localStorage.getItem(settingsKey()));
-      return {
-        ...defaults,...saved,
-        tutorialCompleted:saved?.tutorialCompleted===true ||
-          (Array.isArray(saved?.completed) && saved.completed.includes('basics'))
-      };
+      const settings={...defaults,...saved};
+      // Earlier onboarding records do not grant access to the new flow.
+      for (const legacy of ['tutorialCompleted','promptSeen','openingCleared','combatHints']) delete settings[legacy];
+      if (!['battle','regions','complete'].includes(settings.requiredTutorialV1)) settings.requiredTutorialV1='battle';
+      return settings;
     } catch { return defaults; }
   }
   function saveSettings(settings) {
     try { globalThis.localStorage.setItem(settingsKey(),JSON.stringify(settings)); } catch {}
   }
+  function resetTutorialProgress(settings) {
+    settings.requiredTutorialV1='battle';
+    saveSettings(settings);
+  }
   class Tutorial {
     constructor(random=Math.random) {
-      this.phase='strike';
+      this.phase='rollIntro';
       const script=[...Q.tutorial.openingDice.flat(),...Q.tutorial.rerollDice];
       const rng=()=>script.length ? (script.shift()-0.5)/Q.rules.sides : random();
       this.battle=new Q.Battle('dummy',rng,undefined,{enemy:Q.tutorial.enemy,training:true});
     }
     get skill() {return Q.tutorial.skills[this.phase];}
     get message() {return Q.tutorial.messages[this.phase];}
+    get explaining() {return ['rollIntro','count'].includes(this.phase);}
+    advanceExplanation() {
+      if (!this.battle.ready || !this.explaining) return false;
+      this.phase=this.phase==='rollIntro'?'strike':'roll';
+      return true;
+    }
     canSkill(id) {return this.phase==='free' || id===this.skill;}
     canToggle(index) {
       const locks=Q.tutorial.lock;
@@ -46,7 +56,7 @@
     inspect(target) {
       if (!this.battle.ready || this.phase!==target) return false;
       if (target==='intent') this.phase='guard';
-      else if (target==='count') this.phase='roll';
+      else if (target==='handGuide') this.phase='finishHand';
       else return false;
       return true;
     }
@@ -55,7 +65,7 @@
     }
     reroll() {
       if (!this.canRoll() || !this.battle.reroll()) return false;
-      if (this.phase==='roll') this.phase='finishHand';
+      if (this.phase==='roll') this.phase='handGuide';
       return true;
     }
     afterSkill(id) {
@@ -70,5 +80,5 @@
       }
     }
   }
-  Object.assign(Q,{Tutorial,loadSettings,saveSettings});
+  Object.assign(Q,{Tutorial,loadSettings,saveSettings,resetTutorialProgress});
 })(DQ);
