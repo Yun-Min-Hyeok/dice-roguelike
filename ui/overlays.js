@@ -54,12 +54,14 @@
     const bottom=Math.max(...targets.map(rect=>rect.bottom));
     const centerX=(left+right)/2, centerY=(top+bottom)/2;
     const {width,height}=guide;
+    const clampX=x=>Math.max(arena.left+gap,Math.min(x,arena.right-width-gap));
+    const clampY=y=>Math.max(arena.top+gap,Math.min(y,arena.bottom-height-gap));
     const xs=[centerX-width/2,left-width-gap,right+gap,(arena.left+arena.right-width)/2,
       ...obstacles.flatMap(rect=>[rect.left-width-gap,rect.right+gap])];
     const ys=[centerY-height/2,top-height-gap,bottom+gap,arena.bottom-height-gap,
       ...obstacles.flatMap(rect=>[rect.top-height-gap,rect.bottom+gap])];
     let nearest=null, distance=Infinity;
-    for (const x of xs) for (const y of ys) {
+    for (const x of xs.map(clampX)) for (const y of ys.map(clampY)) {
       if (x<arena.left+gap || x+width>arena.right-gap ||
           y<arena.top+gap || y+height>arena.bottom-gap) continue;
       if (obstacles.some(rect=>x<rect.right+gap/2 && x+width>rect.left-gap/2 &&
@@ -67,7 +69,7 @@
       const score=(x+width/2-centerX)**2+(y+height/2-centerY)**2;
       if (score<distance) {nearest={x,y};distance=score;}
     }
-    return nearest || {x:(arena.left+arena.right-width)/2,y:arena.top+arena.height*.19};
+    return nearest || {x:clampX(right+gap),y:clampY(bottom+gap)};
   }
 
   class Spotlight {
@@ -115,11 +117,7 @@
       ctx.lineWidth=2.5*rem;
       for (const hole of holes) ctx.strokeRect(...hole);
 
-      const arena=battle.querySelector('#arena').getBoundingClientRect();
-      const obstacles=[...battle.querySelectorAll('nav,#turn,.actor,.status,.intent,#drawer'),
-        ...battle.parentElement.querySelectorAll('#resource-hud .resource-group')]
-        .map(element=>element.getBoundingClientRect()).filter(rect=>rect.width && rect.height);
-      const {x,y}=placeGuide(arena,guide.getBoundingClientRect(),rectangles,obstacles.concat(rectangles),10*rem);
+      const {x,y}=placeGuide(frame,guide.getBoundingClientRect(),rectangles,rectangles,12*rem);
       guide.style.left=x-frame.left+'px';
       guide.style.top=y-frame.top+'px';
     }

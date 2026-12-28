@@ -28,10 +28,10 @@
         '<div class="guide-hand"><strong>'+Q.hands[id]+'</strong>'+diceRow(dice)+'<small>'+rule+'</small></div>').join('')+'</div>'+
       '<p>족보에 쓰인 눈의 평균이 높을수록 위력이 커집니다.<br>가능한 조합 중 가장 강한 조합을 자동으로 적용합니다.</p>'+button('resume','확인',true);
     const s = b.stats;
-    return '<h2 id="caption" class="'+(b.hero.hp?'won':'lost')+'">'+b.result+'</h2>'+b.enemy.name+' · '+b.enemy.grade+
+    return '<img class="result-emblem" alt="" src="assets/ui-v2/adventure/'+(b.hero.hp?'won':'lost')+'.png"><h2 id="caption" class="'+(b.hero.hp?'won':'lost')+'">'+b.result+'</h2>'+b.enemy.name+' · '+b.enemy.grade+
       list([['총 전투 시간',time(b.elapsed)],['전체 턴',s.turns+s.extraTurns],['일반 턴',s.turns],['추가 턴',s.extraTurns],
         ['가한 피해량',s.dealt],['받은 피해량',s.taken],['사용한 리롤',s.rerolls+'회'],['남은 체력',b.hero.hp+' / '+b.hero.max]])+
-      '<div class="actions">'+button('select','몬스터 선택')+button('start','재도전',true)+'</div><br><button data-act="download">'+icon('log')+'전투 로그 저장 (JSON)</button>';
+      '<div class="actions">'+button('select','몬스터 선택')+button('start','재도전',true)+'</div><br><button data-act="download">'+icon('save')+'전투 로그 저장 (JSON)</button>';
   }
   function power(value) {
     return [

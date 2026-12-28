@@ -2,18 +2,21 @@
   const $=s=>document.querySelector(s);
   const {icon,sprite,panels:P,expeditionUI:E,adventureUI:A}=Q;
   const preferences=Q.loadSettings();
+  let regionLessonStep=0;
+  let explanation='', lastAdvance=-Infinity;
+  const trainingActions=new Set(['fullscreen','pick','toggle','roll','lesson-inspect','guide','resume','pause','reset','tutorial','log','build','close','download']);
   let battle=null, dialog='', panel='', selected='', speed=preferences.combatSpeed;
   let run=null, testReward=null, rewardChoice={}, potionChoice={};
   let regionChoice='', dealChoice={}, lesson=null, debugRun=null, exploreEdit={}, screenToken=0;
   const fade=new Q.StageFade($('#stage-fade'),syncInput);
-  const spotlight=new Q.Spotlight($('#battle'),$('#lesson-shade'),$('#lesson'));
+  const spotlight=new Q.Spotlight($('#game'),$('#lesson-shade'),$('#lesson'));
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
   $('#enemies').innerHTML=Object.entries(Q.enemies).map(([id,e])=>
     '<button class="foe" data-act="start" data-id="'+id+'"><span class="grade">'+e.grade+'</span><div class="ground">'+sprite(e.sprite)+'</div><strong>'+e.name+'</strong><span class="hp">'+icon('heart')+' '+e.hp+'</span><p>'+e.trait+'</p></button>').join('');
   $('#lights').innerHTML=Array.from({length:40},(_,i)=>'<i style="left:'+Math.random()*97+'%;bottom:'+Math.random()*34+'%;animation-delay:-'+Math.random()*8+'s;animation-duration:'+(4+i%5)+'s"></i>').join('');
 
   function syncInput() {
-    document.querySelectorAll('.screen,#fullscreen,#resource-hud').forEach(el=>el.inert=fade.active || !!dialog);
+    document.querySelectorAll('.screen,#fullscreen,#resource-hud').forEach(el=>el.inert=fade.active || !!dialog || !!explanation);
     $('#overlay').inert=fade.active;
   }
   function screen(id) {
@@ -25,13 +28,13 @@
     potionChoice={};
     if (id!=='battle' && id!=='explore') {run=null;lesson=null;}
     clearTooltip(false);
-    spotlight.show([]);
-    $('#lesson').hidden=true;
+    showGuide('',[]);
     $('#drawer').hidden=$('#overlay').hidden=$('#banner').hidden=true;
     $('#game').classList.remove('paused');
     $('#lights').hidden=['select','explore'].includes(id);
     $('#lights').style.bottom=id==='battle'?'var(--console-height)':'0';
     document.querySelectorAll('.screen').forEach(el=>el.hidden=el.id!==id);
+    $('#home [data-act=select]').disabled=preferences.requiredTutorialV1!=='complete';
     $('#resource-hud').hidden=!['battle','explore'].includes(id);
     syncInput();
   }
@@ -56,9 +59,10 @@
         case 'runResult': markup=E.result(run); break;
         case 'potion': markup=E.potionDialog(battle,potionChoice); break;
         case 'settings': markup=A.settings(preferences); break;
-        case 'firstAdventure':
-          markup=P.caption('첫 모험')+'<p>훈련장에서 주사위 전투의 기본 조작을 익힐 수 있습니다.</p>'+
-            '<div class="actions">'+P.button('tutorial','튜토리얼 시작')+P.button('dungeon','바로 모험 시작',true)+'</div>';
+        case 'tutorialTest':
+          markup=P.caption('튜토리얼 테스트')+'<p>필수 튜토리얼 기록을 초기화하고 나무 인형 훈련부터 다시 시작합니다.'+
+            (run || battle?'<br>진행 중인 모험이나 전투는 종료됩니다.':'')+'</p>'+
+            '<div class="actions">'+P.button('resume','닫기')+P.button('tutorial-progress-reset','튜토리얼 초기화',true)+'</div>';
           break;
         case 'siteDeal': markup=A.deal(run,dealChoice); break;
         case 'siteResult': markup=E.siteResult(result,run.build); break;
@@ -67,7 +71,7 @@
           markup=P.caption('훈련 완료')+'<p>나무 인형을 쓰러뜨렸습니다.</p>'+P.button('home','메인 화면',true);
           break;
         case 'lessonPause':
-          markup=P.caption('훈련 일시정지')+'<div class="actions">'+P.button('home','훈련 종료')+
+          markup=P.caption('훈련 일시정지')+'<div class="actions">'+(preferences.requiredTutorialV1==='complete'?P.button('home','훈련 종료'):'')+
             P.button('resume','계속하기',true)+'</div>';
           break;
         case 'lessonReset':
@@ -80,7 +84,12 @@
           break;
         default: markup=P.modal(type,battle,run);
       }
-      $('#dialog').innerHTML=markup;
+      const modal=$('#dialog');
+      modal.classList.add('dq-popup');
+      modal.classList.toggle('dq-pause',type==='pause');
+      modal.innerHTML=markup;
+      modal.classList.toggle('dq-reward',type==='reward' && !!modal.querySelector('.reward-grid'));
+      modal.scrollTop=0;
       $('#dialog .primary')?.focus({preventScroll:true});
     }
     if (lesson && battle) renderLesson();
@@ -99,9 +108,11 @@
       if (entries) entries.scrollTop=entries.scrollHeight;
     }
   }
-  function fighter(who) {
-    const u=battle[who];
-    return '<div class="fighter" id="'+who+'" style="--size:'+(u.size||1)+'"><div class="actor">'+sprite(u.sprite)+'</div>'+
+  function fighter(who,position) {
+    const u=battle.entity(who);
+    const extra=position===undefined?'':';--x:'+position+'%';
+    const target=who==='hero'?'':'<button class="target-select" data-act="target" data-id="'+who+'" aria-label="'+u.name+' 대상 지정" hidden><img class="icon" alt="" src="assets/ui-v2/adventure/target.png"></button>';
+    return '<div class="fighter" id="'+who+'" style="--size:'+(u.size||1)+extra+'"><div class="actor">'+sprite(u.sprite)+target+'</div>'+
       '<div class="fighter-hud"><div class="status"><h3>'+icon('heart')+u.name+'<small>'+(u.grade||'')+'</small><span class="conditions"></span></h3>'+
       '<div class="bar"><i></i><span class="hp-text"></span><div class="block-badge" role="img" hidden><b aria-hidden="true"></b></div></div></div>'+
       '<div class="intent"></div></div><div class="numbers"></div></div>';
@@ -112,7 +123,7 @@
     if (active && !marker) {
       const effect=Q.statusEffects[id];
       area.insertAdjacentHTML('beforeend','<span class="condition" role="img" tabindex="0" aria-label="'+effect.name+'" data-tip="'+id+'">'+
-        '<img src="'+effect.icon+'" alt=""></span>');
+        '<img src="'+(id==='weak'?'assets/ui-v2/hud/weak.png':effect.icon)+'" alt=""></span>');
     } else if (!active && marker) {
       if (tipAnchor===marker) clearTooltip();
       marker.remove();
@@ -121,13 +132,12 @@
   function status() {
     const b=battle, e=b.effects;
     $('#turn strong').textContent=b.stats.turns+'턴'+(b.extra?' · 추가':'');
-    $('time').textContent=P.time(b.elapsed);
     $('#stage').hidden=!run;
     if (run) {
       $('#stage').textContent=run.region ? (run.area+1)+'지역 · '+run.region.name+' · '+run.stage.stageIndex+'단계' : '최종 보스';
     }
-    for (const who of ['hero','enemy']) {
-      const u=b[who];
+    for (const who of ['hero',...b.enemies.map(enemy=>enemy.unitId)]) {
+      const u=b.entity(who);
       const bar=$('#'+who+' .bar');
       bar.querySelector('i').style.width=u.hp/u.max*100+'%';
       bar.querySelector('.hp-text').textContent=u.hp+' / '+u.max;
@@ -136,23 +146,29 @@
       badge.setAttribute('aria-label','방어력 '+u.block);
       badge.querySelector('b').textContent=u.block;
     }
-    condition('enemy','weak',e.weak>0 && !b.result);
     $('#hero .intent').textContent=[
       e.counter?'반격 '+e.counter:'',
       e.bonus||e.nextRolls?'다음 리롤 +'+(e.bonus+e.nextRolls):'',
       e.power?'힘의 포션':'',e.nextAttack?'다음 공격 +'+P.percent(e.nextAttack):'',
       e.nextBlock?'다음 턴 방어 +'+e.nextBlock:'',e.keepBlock?'방어 유지':''
     ].filter(Boolean).join(' · ');
-    const a=b.intent;
-    const target=$('#enemy .intent');
-    const description=icon(a.damage?'sword':a.charge?'wind':'shield')+' '+Q.describeIntent(a,e);
-    const content=lesson?.phase==='intent' && b.ready ?
+    for (const enemy of b.enemies) {
+      const who=enemy.unitId;
+      const fighter=$('#'+who);
+      fighter.classList.toggle('defeated',!enemy.hp && (!b.result || fighter.classList.contains('defeated')));
+      condition(who,'weak',enemy.hp>0 && enemy.effects.weak>0 && !b.result);
+      const a=b.intentOf(enemy), target=$('#'+who+' .intent');
+      const intentIcon=enemy.effects.cancel?'cancel':a.damage && a.block?'attack-defense':
+        a.hits>1?'dual-attack':a.strong?'heavy-attack':a.damage?'sword':a.charge?'charge':'shield';
+      const description=icon(intentIcon)+' '+Q.describeIntent(a,enemy.effects);
+      const content=!enemy.hp?'':lesson?.phase==='intent' && b.ready ?
       '<button class="intent-check" data-act="lesson-inspect" data-id="intent">'+description+'</button>' :
       a.charge ? '<span tabindex="0" data-tip="charge">'+description+'</span>' : description;
-    if (target.intentMarkup !== content) {
-      if (tipAnchor && target.contains(tipAnchor)) clearTooltip();
-      target.innerHTML=content;
-      target.intentMarkup=content;
+      if (target.intentMarkup !== content) {
+        if (tipAnchor && target.contains(tipAnchor)) clearTooltip();
+        target.innerHTML=content;
+        target.intentMarkup=content;
+      }
     }
   }
   function values(s) {
@@ -183,8 +199,7 @@
     clearTooltip(false);
     renderResources();
     const rolls='남은 리롤　<b>'+b.left+'회</b>';
-    $('#rolls').innerHTML=lesson?.phase==='count' && b.ready ?
-      '<button data-act="lesson-inspect" data-id="count">'+rolls+'</button>' : rolls;
+    $('#rolls').innerHTML=rolls;
     $('#dice').innerHTML=b.dice.values.map((n,i)=>{
       const held=b.dice.locked[i];
       const dieDisabled=lesson && !lesson.canToggle(i) ? ' disabled' : disabled;
@@ -196,10 +211,21 @@
     const skills=b.skills;
     const chosen=skills.find(s=>s.id===selected && s.enabled);
     if (!chosen) selected='';
-    $('#skills').innerHTML=skills.map(s=>'<button class="skill" data-act="pick" data-id="'+s.id+'" aria-pressed="'+(selected===s.id)+'" '+(!b.ready||!s.enabled||(lesson&&!lesson.canSkill(s.id))?'disabled':'')+'>'+icon(s.icon)+'<span class="skill-label">'+s.name+'<small>'+(Q.hands[s.hand]||'조건 없음')+'</small></span><span class="skill-values">'+values(s)+'</span></button>').join('');
-    $('#preview').innerHTML=chosen?'<strong>'+chosen.name+'</strong>　'+(chosen.dice.length?chosen.dice.join(' · ')+'　위력 '+P.percent(chosen.factor):'공격 피해 '+chosen.damage):
-      b.ready?'주사위를 클릭해 고정하거나 사용할 스킬을 선택하세요.':b.phase==='rolling'?'주사위를 굴리는 중…':'전투 진행 중…';
-    $('[data-act="use"]').disabled=!b.ready||!chosen;
+    $('#skills').innerHTML=skills.map(s=>'<button class="skill" data-act="pick" data-id="'+s.id+'" aria-pressed="'+(selected===s.id)+'" '+(!b.ready||!s.enabled||(lesson&&!lesson.canSkill(s.id))?'disabled':'')+'>'+Q.skillIcon(s)+'<span class="skill-label">'+s.name+'<small>'+(Q.hands[s.hand]||'조건 없음')+'</small></span><span class="skill-values">'+values(s)+'</span></button>').join('');
+    const targeting=chosen && b.ready;
+    $('#preview').innerHTML=targeting?'<strong>'+chosen.name+'</strong>　'+P.power(chosen)+' · '+P.skillEffect(chosen)+' · 대상을 선택하세요.':
+      chosen?'<strong>'+chosen.name+'</strong>　'+P.power(chosen):b.ready?'주사위를 고정하거나 스킬을 클릭해 발동하세요.':
+        b.phase==='rolling'?'주사위를 굴리는 중…':'전투 진행 중…';
+    const targets=targeting?b.targetPlan(chosen).ids:[];
+    document.querySelectorAll('.target-select').forEach(button=>{
+      const id=button.dataset.id;
+      button.hidden=!targets.includes(id);
+      if (!button.hidden) {
+        const damage=chosen.damage?'예상 피해 '+b.estimateDamage(chosen,id):'효과 적용';
+        button.textContent=damage;
+        button.setAttribute('aria-label',b.entity(id).name+' 대상 지정 · '+damage);
+      }
+    });
     highlight(chosen?.slots || []);
     if (lesson) renderLesson();
     if (refreshDrawer) renderDrawer();
@@ -226,10 +252,11 @@
     arena.classList.toggle('training',battle.training);
     arena.style.backgroundImage=run?.region?'linear-gradient(#070c2890,transparent 48%),url('+A.art(run.region)+')':'';
     $('#lesson').hidden=true;
-    $('[data-act="lesson-exit"]').hidden=!battle.training;
+    $('[data-act="lesson-exit"]').hidden=!battle.training || preferences.requiredTutorialV1!=='complete';
     const debugButton=$('#battle [data-act="debug"]');
     if (debugButton) debugButton.hidden=battle.training || !Q.debug;
-    $('#fighters').innerHTML=fighter('hero')+fighter('enemy');
+    $('#fighters').innerHTML=fighter('hero')+battle.enemies.map((enemy,index)=>
+      fighter(enemy.unitId,battle.enemies.length>1?60+24*index/(battle.enemies.length-1):undefined)).join('');
     if (deferRoll) {status();controls();}
     else roll(battle);
   }
@@ -242,14 +269,20 @@
     lesson=null;
     run=new Q.Expedition();
     regionChoice='';
+    regionLessonStep=0;
     showRunStage();
   }
   function updateExplore() {
     const view=$('#explore');
     const {phase}=run;
     view.dataset.view=['regions','map'].includes(phase)?phase:'site';
-    view.innerHTML=phase==='regions'?A.regionList(run,regionChoice):phase==='map'?A.mapScene(run):A.siteScene(run);
+    const tutorialStep=preferences.requiredTutorialV1==='regions'?regionLessonStep:null;
+    view.innerHTML=phase==='regions'?A.regionList(run,regionChoice,tutorialStep):phase==='map'?A.mapScene(run):A.siteScene(run);
     renderResources();
+    if (phase==='regions' && tutorialStep!==null) {
+      const target=tutorialStep===3?'[data-act=region-enter]':'.region-options';
+      showGuide(Q.tutorial.regions[tutorialStep],[$(target)],tutorialStep===2?'':'region');
+    }
   }
   function renderExplore() {
     screen('explore');
@@ -361,14 +394,34 @@
     run=null;
     mount(lesson.battle);
   }
+  function showGuide(message,targets,mode='',free=false) {
+    const guide=$('#lesson'), shade=$('#lesson-shade');
+    const changed=explanation!==mode;
+    explanation=mode;
+    shade.classList.toggle('explanation',!!mode);
+    if (mode) {
+      shade.tabIndex=0;
+      shade.setAttribute('role','button');
+      shade.setAttribute('aria-label','화면을 클릭하여 계속');
+    } else {
+      shade.removeAttribute('tabindex');
+      shade.removeAttribute('role');
+      shade.removeAttribute('aria-label');
+    }
+    guide.hidden=!message;
+    guide.classList.toggle('free-practice',free);
+    if (free) {guide.style.left='';guide.style.top='';}
+    guide.textContent=message;
+    if (mode) guide.insertAdjacentHTML('beforeend','<small>화면을 클릭하여 계속</small>');
+    spotlight.show(targets);
+    syncInput();
+    if (mode && changed) shade.focus({preventScroll:true});
+  }
   function renderLesson() {
-    const guide=$('#lesson'), phase=lesson.phase;
+    const phase=lesson.phase;
     document.querySelectorAll('.lesson-target').forEach(el=>el.classList.remove('lesson-target'));
-    const hide=!battle.ready || !!dialog || !lesson.message || selected===lesson.skill;
-    const message=hide ? '' : lesson.message;
-    guide.hidden=hide;
-    if (guide.textContent!==message) guide.textContent=message;
-    if (hide) {spotlight.show([]);return;}
+    if (phase==='free' && !battle.result) {showGuide('나무인형을 처치하세요.',[],'',true);return;}
+    if (!battle.ready || dialog || !lesson.message) {showGuide('',[]);return;}
     if (['hold','release','relock'].includes(phase)) {
       for (const i of Q.tutorial.lock) {
         if (lesson.canToggle(i)) $('[data-act="toggle"][data-id="'+i+'"]').classList.add('lesson-target');
@@ -376,29 +429,52 @@
     } else if (phase==='roll') $('[data-act="roll"]').classList.add('lesson-target');
     else if (phase==='intent') $('#enemy .intent').classList.add('lesson-target');
     else if (phase==='count') $('#rolls').classList.add('lesson-target');
+    else if (phase==='rollIntro') $('#dice').classList.add('lesson-target');
+    else if (phase==='handGuide') $('[data-act=guide]').classList.add('lesson-target');
     else if (lesson.skill) $('[data-act="pick"][data-id="'+lesson.skill+'"]').classList.add('lesson-target');
-    spotlight.show([...document.querySelectorAll('.lesson-target')]);
+    showGuide(lesson.message,[...document.querySelectorAll('.lesson-target')],lesson.explaining?'battle':'');
   }
   function completeLesson() {
-    preferences.tutorialCompleted=true;
-    remember();
-    showModal('lessonDone');
+    if (preferences.requiredTutorialV1==='battle') {
+      preferences.requiredTutorialV1='regions';
+      remember();
+      regionLessonStep=0;
+      startDungeon();
+    } else showModal('lessonDone');
+  }
+  function advanceExplanation(event) {
+    const now=performance.now();
+    if (!explanation || fade.active || dialog || now-lastAdvance<420 || event.detail>1 || event.repeat) return;
+    lastAdvance=now;
+    if (explanation==='battle') {
+      if (lesson.advanceExplanation()) {status();controls();}
+    } else if (regionLessonStep===3) {
+      preferences.requiredTutorialV1='complete';
+      remember();
+      showGuide('',[]);
+      updateExplore();
+      $('.region-card[aria-pressed=true]')?.focus({preventScroll:true});
+    } else {
+      regionLessonStep++;
+      updateExplore();
+      if (regionLessonStep===2) $('.region-card')?.focus({preventScroll:true});
+    }
   }
   async function finish(b) {
     if (b!==battle) return;
     panel='';
     status();
     controls();
-    await animator(b).event({type:'death',who:b.hero.hp?'enemy':'hero'});
+    const lastHit=b.log.findLast(event=>event.who==='hero' && event.target);
+    await animator(b).event({type:'death',who:b.hero.hp?(lastHit?.target || 'enemy'):'hero'});
     if (b!==battle) return;
     if (lesson) completeLesson();
     else if (run && run.conclude(b)) showModal(run.result?'runResult':'reward');
     else showModal('result');
   }
-  async function use(b) {
-    const skill=selected;
-    if (lesson && !lesson.canSkill(skill)) return;
-    const events=b.use(skill);
+  async function use(b,skill,target) {
+    if (!b || (lesson && !lesson.canSkill(skill))) return;
+    const events=b.use(skill,target);
     if (!events) return;
     selected='';
     controls();
@@ -415,6 +491,16 @@
       if (lesson) lesson.afterSkill(skill);
       roll(b);
     }
+  }
+  function pickSkill(b,id) {
+    const skill=b?.ready && b.skills.find(skill=>skill.id===id && skill.enabled);
+    if (!skill) return;
+    if (lesson && !lesson.canSkill(id)) return;
+    if (b.targetPlan(skill).manual) {
+      selected=selected===id?'':id;
+      controls();
+      if (selected) $('.skill[aria-pressed=true]')?.focus({preventScroll:true});
+    } else use(b,id);
   }
   function debug(updates,refreshDrawer=true) {
     if (!battle?.ready) return;
@@ -533,19 +619,23 @@
     if (anchor===tipAnchor) return;
     clearTooltip();
     const tip=$('#tooltip');
+    tip.className='dq-tip';
     if (anchor.classList.contains('skill')) {
       if (!battle.ready) return;
       const skill=battle.skills.find(s=>s.id===anchor.dataset.id);
       highlight(skill.slots);
       tip.innerHTML=P.details(skill,battle);
+      tip.querySelector(':scope > strong')?.insertAdjacentHTML('afterbegin',Q.skillIcon(skill));
     } else if (anchor.dataset.tip==='charge') {
-      const next=Q.intentFor(battle.enemy,battle.index+1);
+      const enemy=battle.entity(anchor.closest('.fighter').id);
+      const next=Q.intentFor(enemy,enemy.actionIndex+1);
       tip.innerHTML='<strong>힘 모으기</strong><p>이번 턴은 공격 없이 다음 행동을 준비합니다. 별도의 피해 배율은 없습니다.</p><small>다음 행동 · '+Q.describe(next)+'</small>';
     } else if (itemTip) {
       const isPotion=anchor.dataset.tip==='potion';
       const item=(isPotion?Q.potions:Q.relics)[anchor.dataset.id];
       const unavailable=isPotion && (!battle || !battle.canUsePotion(Number(anchor.dataset.slot)));
-      tip.innerHTML='<strong>'+item.name+'</strong><p>'+item.text+'</p>'+
+      tip.classList.add('dq-relic');
+      tip.innerHTML='<strong>'+icon(item.icon)+item.name+'</strong><p>'+item.text+'</p>'+
         (unavailable?'<small>현재 사용할 수 없습니다.</small>':'');
     } else {
       const effect=Q.statusEffects[anchor.dataset.tip];
@@ -574,11 +664,21 @@
     $('#fullscreen').title=document.fullscreenElement?'전체 화면 종료':'전체 화면';
   });
   if (!document.fullscreenEnabled) $('#fullscreen').hidden=true;
+  $('#lesson-shade').addEventListener('click',advanceExplanation);
+  $('#lesson-shade').addEventListener('keydown',event=>{
+    if (event.key==='Enter' || event.key===' ') {
+      event.preventDefault();
+      advanceExplanation(event);
+    }
+  });
   document.addEventListener('click',event=>{
-    if (fade.active) return;
+    if (fade.active || explanation) return;
     const btn=event.target.closest('button[data-act]');
     if (!btn||btn.disabled||btn.inert||btn.closest('[inert]')) return;
     const {act,id}=btn.dataset, slot=Number(btn.dataset.slot);
+    if (lesson && preferences.requiredTutorialV1!=='complete' && !trainingActions.has(act)) return;
+    if (run && preferences.requiredTutorialV1==='regions' && !['region-pick','region-enter','fullscreen'].includes(act)) return;
+    if (event.detail>1 && performance.now()-lastAdvance<420) return;
     const b=battle;
     if (b?.result&&!dialog) return;
     switch (act) {
@@ -591,26 +691,41 @@
       case 'select': screen('select'); break;
       case 'start': start(id||b.id); break;
       case 'adventure':
-        if (!preferences.promptSeen && !preferences.tutorialCompleted) {
-          preferences.promptSeen=true;
-          remember();
-          showModal('firstAdventure');
-        } else startDungeon();
+        if (preferences.requiredTutorialV1==='battle') startLesson(); else startDungeon();
         break;
       case 'dungeon': startDungeon(); break;
       case 'settings': showModal('settings'); break;
-      case 'tutorial': startLesson(); break;
+      case 'tutorial-test': showModal('tutorialTest'); break;
+      case 'tutorial-progress-reset':
+        if (dialog==='tutorialTest') {
+          Q.resetTutorialProgress(preferences);
+          startLesson();
+        }
+        break;
+      case 'tutorial':
+        if (preferences.requiredTutorialV1==='regions') startDungeon(); else startLesson();
+        break;
       case 'lesson-exit': screen('home'); break;
       case 'lesson-inspect':
         if (lesson?.inspect(id)) {status();controls();}
         break;
       case 'region-pick':
+        if (preferences.requiredTutorialV1==='regions' && regionLessonStep<2) break;
         regionChoice=id;
+        if (preferences.requiredTutorialV1==='regions') {
+          regionLessonStep=3;
+          lastAdvance=-Infinity;
+        }
         updateExplore();
         if (event.detail===0) $('.region-card[aria-pressed=true]')?.focus();
         break;
       case 'region-enter':
-        if (run.enterRegion(regionChoice)) {regionChoice='';showRunStage();}
+        if (preferences.requiredTutorialV1==='regions') break;
+        if (run.enterRegion(regionChoice)) {
+          regionChoice='';
+          showGuide('',[]);
+          showRunStage();
+        }
         break;
       case 'map-move': if (run.moveTo(id)) showRunStage(); break;
       case 'explore-build': showModal('overview'); break;
@@ -646,18 +761,20 @@
         break;
       case 'reset': showModal(lesson?'lessonReset':'reset'); break;
       case 'pause': showModal(lesson?'lessonPause':'pause'); break;
-      case 'guide': showModal(act); break;
+      case 'guide':
+        if (lesson?.inspect('handGuide')) controls();
+        showModal(act);
+        break;
       case 'toggle':
-        if (lesson) lesson.toggle(Number(id)); else b.toggle(Number(id));
+        if (lesson) lesson.toggle(Number(id));
+        else b.toggle(Number(id));
         controls();
         break;
-      case 'roll': if (lesson?lesson.reroll():b.reroll()) roll(b); break;
-      case 'pick':
-        selected=id;
-        controls();
-        if (event.detail===0) $('.skill[aria-pressed=true]')?.focus({preventScroll:true});
+      case 'roll':
+        if (lesson?lesson.reroll():b.reroll()) roll(b);
         break;
-      case 'use': use(b); break;
+      case 'pick': pickSkill(b,id); break;
+      case 'target': if (selected && b?.ready) use(b,selected,id); break;
       case 'win': debug({enemyHp:0}); break;
       case 'lose': debug({heroHp:0}); break;
       case 'clearPotions': case 'restoreSkills': debugBuild(act); break;
@@ -699,13 +816,14 @@
     }
   });
   document.addEventListener('keydown',event=>{
-    if (fade.active||event.key!=='Escape'||event.repeat||battle?.result||dialog==='siteResult') return;
+    if (fade.active||explanation||event.key!=='Escape'||event.repeat||battle?.result||dialog==='siteResult'||(run && preferences.requiredTutorialV1==='regions')) return;
     if (dialog) {testReward=null; rewardChoice={}; dealChoice={}; potionChoice={}; showModal('');}
+    else if (selected && !lesson) {selected='';controls();}
     else if (panel) {panel='';renderDrawer();}
     else if (battle) showModal(lesson?'lessonPause':'pause');
     else if (run?.phase==='travel') return;
     else if (run) showModal('abandon');
     else screen('home');
   });
-  setInterval(()=>{if(battle && !battle.result) $('time').textContent=P.time(battle.elapsed);},200);
+  screen('home');
 })(DQ);

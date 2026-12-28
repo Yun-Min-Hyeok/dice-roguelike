@@ -6,7 +6,6 @@ nav{display:flex;gap:13rem;position:absolute;left:26rem;top:24rem;right:84rem;z-
 #turn,#banner{position:absolute;left:50%;translate:-50%;z-index:2}
 #turn{top:21rem;min-width:162rem;padding:5rem 20rem 7rem}
 #turn strong{color:var(--gold);font-size:23rem}
-time{font-variant-numeric:tabular-nums;display:block;font-size:15rem;letter-spacing:2rem;color:#dce4f6}
 #banner{top:41%;font-size:23rem;color:#fff3cb}
 .fighter{position:absolute;inset:0;pointer-events:none;--x:24%;--dir:1;
   --actor-floor:8%;--actor-size:calc(min(24.5vh,15vw)*var(--size));--actor-visible-height:.95}
@@ -14,7 +13,7 @@ time{font-variant-numeric:tabular-nums;display:block;font-size:15rem;letter-spac
 .fighter:has(.s1){--actor-visible-height:.71}
 .fighter:has(.s2){--actor-visible-height:.84}
 .fighter:has(.s3),.fighter:has(.s4),.fighter:has(.dummy){--actor-visible-height:.94}
-#enemy{--x:76%;--dir:-1}
+.fighter:not(#hero){--x:76%;--dir:-1}
 .fighter-hud,.actor,.numbers{position:absolute;left:var(--x);translate:-50%}
 .fighter-hud{bottom:calc(var(--actor-floor) + var(--actor-size)*var(--actor-visible-height) + clamp(14rem,var(--actor-size)*.075,23rem));
   display:flex;flex-direction:column-reverse;align-items:center;gap:10rem;z-index:2}
@@ -50,30 +49,24 @@ time{font-variant-numeric:tabular-nums;display:block;font-size:15rem;letter-spac
 .actor .sprite{width:100%;animation:breathe 1.8s steps(4) infinite;transform-origin:50% 96%}
 #enemy .sprite{animation-delay:-.6s}
 .actor .s1{animation-duration:1s;bottom:-8%}
-.numbers{bottom:34%;z-index:3;font-size:36rem;font-weight:900;-webkit-text-stroke:6rem #161528;paint-order:stroke fill;text-shadow:0 4rem #0c132e;white-space:nowrap}
+.numbers{bottom:calc(var(--actor-floor) + var(--actor-size)*(var(--actor-visible-height) - .32));z-index:3;font-size:34rem;font-weight:900;-webkit-text-stroke:6rem #161528;paint-order:stroke fill;text-shadow:0 4rem #0c132e;white-space:nowrap}
 .numbers b{position:absolute;left:50%;bottom:0;translate:-50%;animation:float var(--pop,.78s) ease-out forwards}
 @keyframes breathe{50%{transform:scale(1.01,.965)}}
-@keyframes float{0%{opacity:0;transform:translateY(30rem)}18%{opacity:1}76%{opacity:1}100%{opacity:0;transform:translateY(-104rem)}}
-.actor.lunge{animation:lunge var(--tempo) steps(14) both}
-.actor.retreat{animation:retreat var(--tempo) steps(14) both}
+@keyframes float{0%{opacity:0;transform:translateY(12rem)}18%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-44rem)}}
+.actor.swing{animation:swing var(--tempo) steps(5) both}
 .actor.hit{animation:hit var(--tempo) steps(6) both}
 .actor.parry{animation:parry var(--tempo) steps(5) both}
 .actor.dead{animation:dead var(--tempo) steps(7) forwards}
-.actor.countering{filter:drop-shadow(0 0 14rem #ffbd33)}
-.actor.hit:after{content:"";position:absolute;inset:4%;background:#fffcd8;clip-path:polygon(0 0,48% 40%,64% 26%,57% 45%,84% 46%,60% 54%,100% 100%,49% 62%,32% 80%,41% 57%,10% 54%,40% 48%);animation:flash var(--tempo) steps(4) forwards}
-.actor.combo-hit:after{content:"";position:absolute;inset:17% -7%;background:linear-gradient(transparent 22%,#ffa54a 36%,#fffacd 47%,#fff 51%,#fb823f 62%,transparent 78%);clip-path:polygon(0 39%,70% 33%,96% 46%,100% 58%,70% 65%,8% 72%,50% 51%);rotate:var(--slash-angle);animation:flash var(--tempo) steps(5) forwards}
+.actor.mend{animation:mend var(--tempo) steps(5) both}
+.actor.focus-power{animation:focus-power var(--tempo) steps(5) both}
+.actor.hit:after{content:"";position:absolute;inset:17% -7%;background:linear-gradient(transparent 22%,#ffa54a 36%,#fffacd 47%,#fff 51%,#fb823f 62%,transparent 78%);clip-path:polygon(0 39%,70% 33%,96% 46%,100% 58%,70% 65%,8% 72%,50% 51%);rotate:var(--slash-angle);animation:flash var(--tempo) steps(5) forwards}
+.actor.heavy-hit:after{background:#ffeb85;clip-path:polygon(50% 4%,59% 36%,92% 24%,74% 50%,96% 69%,62% 65%,51% 96%,40% 65%,7% 77%,25% 50%,3% 32%,39% 38%)}
 @keyframes flash{to{opacity:0;scale:1.4}}
-@keyframes lunge{
-  23%{transform:translateX(calc(var(--dir)*-9%)) rotate(calc(-6deg*var(--dir)))}
-  65%{transform:translate(calc(var(--dir)*var(--travel)*.58),-11%) rotate(calc(-4deg*var(--dir)))}
-  92%,100%{transform:translateX(calc(var(--dir)*var(--travel))) rotate(calc(11deg*var(--dir)))}
-}
-@keyframes retreat{
-  0%,18%{transform:translateX(calc(var(--dir)*var(--travel))) rotate(calc(11deg*var(--dir)))}
-  55%{transform:translate(calc(var(--dir)*var(--travel)*.5),-6%)}
-}
-@keyframes hit{20%{filter:brightness(2.5);transform:translateX(calc(var(--dir)*-15%))}55%{filter:brightness(.8) sepia(1);transform:translateX(calc(var(--dir)*5%))}}
+@keyframes swing{25%{transform:rotate(calc(-5deg*var(--dir)))}58%{transform:rotate(calc(8deg*var(--dir)));filter:brightness(1.3)}}
+@keyframes hit{20%{filter:brightness(1.9);transform:translateX(calc(var(--dir)*-5rem))}55%{filter:brightness(.85) sepia(1);transform:translateX(calc(var(--dir)*3rem))}}
 @keyframes parry{45%{filter:drop-shadow(0 0 20rem #49e7ff) brightness(1.45);transform:scale(1.09)}}
+@keyframes mend{45%{filter:drop-shadow(0 0 18rem #62ff9d) brightness(1.25)}}
+@keyframes focus-power{45%{filter:drop-shadow(0 0 14rem #ffd76b)}}
 @keyframes dead{to{opacity:0;transform:translateY(25%) rotate(calc(-57deg*var(--dir)));filter:grayscale(1)}}
 .paused *{animation-play-state:paused!important}
 #console{display:grid;grid-template-columns:35% 65%;border-top:4rem solid #f8da90;box-shadow:0 -5rem #0f1326;z-index:2;background:linear-gradient(135deg,#252f4c,#11172b);padding:8rem 22rem 10rem;min-height:0}
@@ -110,6 +103,10 @@ header .icon{color:var(--gold)}
 #moves footer{display:flex;align-items:center;gap:14rem}
 #preview{flex:1;font-size:15rem;color:#dce5f9}
 #preview strong{font-size:17rem;color:var(--gold)}
+.target-select{position:absolute;inset:0;align-items:flex-end;padding:5rem;pointer-events:auto;border:3rem solid #ffe097;
+  box-shadow:0 0 20rem #e4a34c99;text-shadow:0 2rem #131929,0 0 6rem #131929;z-index:2}
+.target-select:hover,.target-select:focus-visible{background:#ffe08c20}
+.fighter.defeated .actor{opacity:.25}
 #console .pixel{height:42rem;flex:none;font-size:18rem}
 #moves .pixel{min-width:176rem}
 #tooltip{position:fixed;z-index:6;background:#0b1128fa;pointer-events:none;width:min(365rem,calc(100vw - 16px));max-height:calc(100vh - 16px);box-shadow:0 4rem 12rem #02041080;border:2rem solid #d6ad72;padding:12rem 15rem;font-size:15rem;line-height:1.6}
@@ -146,3 +143,43 @@ header .icon{color:var(--gold)}
 #log-summary .list{max-height:145rem;overflow:auto;padding:6rem 8rem;background:#151e36}
 #log-summary .list div{gap:8rem;font-size:14rem}
 @media (prefers-reduced-motion:reduce){#lights,h1 img,.actor .sprite{animation:none}#lights{display:none}}
+
+/* 픽셀 UI v2 */
+img.icon{image-rendering:pixelated;object-fit:contain}
+#console{background:linear-gradient(#28130940,#1a0c095e),url(../assets/ui-v2/wood.png) repeat;background-size:auto,128rem 128rem;position:relative}
+#console::before{content:"";position:absolute;inset:0;pointer-events:none;border:10rem solid transparent;border-image:url(../assets/ui-v2/wood-frame.png) 24 repeat;image-rendering:pixelated}
+#tray{border:0;box-shadow:none;text-shadow:0 2rem 2rem #160c12}
+#moves{background:#101a31f5;padding:0 12rem;box-shadow:0 0 0 2rem #af7d42,0 0 0 4rem #211524}
+#console header,#rolls,#hands{color:#fff0d1}
+#console .face{background:transparent url(../assets/ui-v2/die-classic-white.png) center/contain no-repeat;image-rendering:pixelated;box-shadow:none;filter:drop-shadow(0 3rem 1rem #130915aa)}
+#console .face b{background:#17161b;box-shadow:none;width:calc(var(--face-size)*.175);clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%)}
+#console .held .face{box-shadow:0 0 0 3rem #ffda68,0 0 0 5rem #8d4b18}
+#console .held.contributes .face{outline-offset:6rem}
+.die-button .locked{width:20rem;height:20rem}
+.die-button .unlocked{visibility:hidden;height:20rem}
+#console [data-act=roll]{background:linear-gradient(#e84d32,#a81e22);border:8rem solid transparent;border-image:url(../assets/ui-v2/button-frame.png) 12 stretch;padding-bottom:0;image-rendering:pixelated}
+#console [data-act=roll]::before,#console [data-act=roll]::after{content:none}
+#skills .skill{border-radius:0;box-shadow:none;background:#2b446a}
+#skills .skill:disabled{background:transparent;color:#a4b2c9}
+#skills .skill:disabled>*{opacity:.72}
+#skills .skill:disabled>.icon{filter:grayscale(.8)}
+#skills .skill>.icon{width:30rem;height:30rem}
+#skills .skill:enabled:hover{background:#405980;box-shadow:inset 0 -2rem #ffe194}
+#skills .skill[aria-pressed=true]{background:#63402a;box-shadow:inset 0 0 0 2rem #ffd576}
+#skills .skill:enabled:active{translate:0 1rem}
+.skill-values .icon{height:18rem;width:auto}
+#fighters .intent,#fighters .status,#resource-hud .resource-group{background:none;box-shadow:none;border-color:transparent;text-shadow:0 2rem 2rem #090b14,0 0 4rem #090b14;-webkit-text-stroke:3rem #111524;paint-order:stroke fill;color:#fff6dc}
+#fighters .intent{font-size:20rem}
+.intent img.icon{height:28rem;width:auto;vertical-align:middle}
+#fighters .bar{outline:0}
+.bar::after{content:"";position:absolute;inset:-4rem;pointer-events:none;border:5rem solid transparent;border-image:url(../assets/ui-v2/hud/hp-frame.png) 3 6 stretch;image-rendering:pixelated}
+.block-badge{background:url(../assets/ui-v2/hud/shield.png) center/contain no-repeat;image-rendering:pixelated}
+.block-badge::before,.block-badge::after{content:none}
+.condition[data-tip=weak]{width:30rem}
+#resource-hud .inventory-slot:not(.empty){background:none;border-color:transparent;box-shadow:none}
+#resource-hud .inventory-slot .icon,#resource-gold img.icon{width:30rem;height:30rem;filter:drop-shadow(0 2rem 1rem #0a0c18)}
+#potions button:enabled:hover{outline:2rem solid #ffde81}
+
+/* Match the approved white dice in guide and potion previews. */
+.dice-example .face,.potion-dice .face{background:transparent url(../assets/ui-v2/die-classic-white.png) center/contain no-repeat;image-rendering:pixelated;box-shadow:none}
+.dice-example .face b,.potion-dice .face b{background:#17161b;box-shadow:none;width:calc(var(--face-size)*.175);clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%)}

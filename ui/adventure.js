@@ -8,6 +8,7 @@
     event:['question','지역에 맞는 무작위 사건'],treasure:['chest','상자를 열고 보상 선택'],
     entry:['door','지역 탐험 시작'],exit:['door','지역 공략 완료']};
   const stockItem=(kind,id)=>kind==='relic'?Q.relics[id]:kind==='potion'?Q.potions[id]:Q.skillCatalog[id];
+  const mapIcon=kind=>kind==='normal'?icon('sword'):'<img class="icon" alt="" src="assets/ui-v2/adventure/'+kind+'.png">';
   function mapGraph(region,run) {
     const nodes=Object.values(region.nodes);
     const current=run?.nodeId;
@@ -32,29 +33,30 @@
       const enemies=region.monsters[nodeType]?.map(id=>Q.enemies[id].name).join(', ');
       const tip=description+(enemies?' · '+enemies:'');
       const badge=state==='current'?'<span class="map-warrior" aria-hidden="true">'+sprite(Q.warrior.sprite)+'</span>':
-        state==='done'?'<span class="map-check" aria-hidden="true">✓</span>':'';
-      const contents=icon(symbol)+'<span>'+label+'</span>'+badge+'<small class="map-tip">'+status+' · '+tip+'</small>';
+        state==='done'?'<span class="map-check" aria-hidden="true">'+mapIcon('done')+'</span>':'';
+      const contents=mapIcon(nodeType)+'<span>'+label+'</span>'+badge+'<small class="map-tip">'+status+' · '+tip+'</small>';
       const attrs=' class="map-node '+state+' type-'+nodeType+'" style="--x:'+x+'%;--y:'+y+'%"';
       return run?'<button'+attrs+' data-act="map-move" data-id="'+nodeId+'" aria-disabled="'+(!next.has(nodeId))+
         '" aria-label="'+label+' · '+status+' · '+tip+'"'+(state==='current'?' aria-current="location"':'')+'>'+contents+'</button>':
-        '<div'+attrs+'>'+icon(symbol)+'<span>'+label+'</span></div>';
+        '<div'+attrs+'>'+mapIcon(nodeType)+'<span>'+label+'</span></div>';
     }).join('');
     return '<div class="map-graph"'+(run?'':' aria-label="지역 지도 미리보기"')+'><svg class="map-links" aria-hidden="true" '+
       'viewBox="0 0 100 100" preserveAspectRatio="none">'+edges+'</svg>'+buttons+'</div>';
   }
-  function regionList(run,selected) {
+  function regionList(run,selected,tutorialStep=null) {
+    const guided=tutorialStep!==null;
     const region=run.offers.find(item=>item.id===selected) || run.offers[0];
     const cards=run.offers.map(item=>'<button class="region-card" data-act="region-pick" data-id="'+item.id+
-      '" aria-pressed="'+(selected===item.id)+'"><img src="'+art(item)+'" alt=""><span><strong>'+item.name+
+      '" aria-pressed="'+(selected===item.id)+'"'+(guided && tutorialStep<2?' disabled':'')+'><img src="'+art(item)+'" alt=""><span><strong>'+item.name+
       '</strong><small>'+item.text+'</small></span></button>').join('');
     const nodes=Object.values(region.nodes);
-    const composition=Object.keys(kinds).slice(0,6).map(kind=>'<span>'+icon(kinds[kind][0])+' '+Q.stageName({kind})+' '+
+    const composition=Object.keys(kinds).slice(0,6).map(kind=>'<span>'+mapIcon(kind)+' '+Q.stageName({kind})+' '+
       nodes.filter(node=>node.nodeType===kind).length+'</span>').join('');
     const monsters=type=>nodes.some(node=>node.nodeType===type)?region.monsters[type].map(id=>Q.enemies[id].name).join(' · '):'없음';
-    return header('지역 선택',run)+'<div class="region-picker"><div class="region-options">'+cards+'</div>'+
+    return header('지역 선택',run,guided)+'<div class="region-picker"><div class="region-options">'+cards+'</div>'+
       '<section class="region-detail region-'+region.id+'"><header><div><h3>'+region.name+' 지도 미리보기</h3><p>위험도 '+region.risk+
       ' · 일반 '+monsters('normal')+' · 정예 '+monsters('elite')+'</p></div>'+
-      (selected?button('region-enter','지역 입장',true):'<button class="pixel primary" disabled>지역 입장</button>')+'</header>'+
+      (selected && (!guided || tutorialStep===3)?button('region-enter','지역 입장',true):'<button class="pixel primary" data-act="region-enter" disabled>지역 입장</button>')+'</header>'+
       '<div class="map-composition">'+composition+'</div>'+mapGraph(region)+'</section></div>';
   }
   function mapScene(run) {
@@ -62,14 +64,18 @@
     return '<div class="map-back" style="background-image:url('+art(region)+')"></div>'+header(region.name+' 지도',run)+
       '<section class="region-map region-'+region.id+'"><p>현재 위치에서 밝게 연결된 스테이지를 선택하세요.</p>'+mapGraph(region,run)+'</section>';
   }
-  function header(title,run) {
+  function header(title,run,guided=false) {
     return '<header class="explore-header"><div class="explore-heading"><h2>'+title+'</h2><span class="explore-hp" aria-label="현재 체력">'+
       icon('heart')+' '+run.hp+' / '+Q.warrior.hp+'</span></div>'+
       '<div class="explore-tools"><span class="region-progress">지역 '+(run.area+1)+' / '+run.regionCount+'</span>'+
-      button('explore-build','유물·스킬')+button('home','메인 화면')+
-      (Q.debug?button('explore-debug','테스트'):'')+'</div></header>';
+      (guided?'':button('explore-build','유물·스킬')+button('home','메인 화면')+
+      (Q.debug?button('explore-debug','테스트'):''))+'</div></header>';
   }
   function siteArt(run) {
+    const site=run.site, region=run.region.id;
+    const eventArt={altar:region==='mine'?'altarMine':'altarForest',cache:region==='mine'?'cacheMine':'cacheRoad',fountain:'fountain',herbalist:'herbalist',smith:'smith'};
+    const image=site.kind==='event'?eventArt[site.id]:site.kind==='treasure'&&site.opened?'open':null;
+    if(image) return 'assets/ui-v2/adventure/'+image+'.webp';
     return ({shop:'assets/shop.png',rest:'assets/campfire.png',treasure:'assets/treasure.png'})[run.site.kind] || art(run.region);
   }
   function siteScene(run) {
@@ -93,7 +99,7 @@
     }).join('');
     const leave=['shop','event'].includes(site.kind)?button('site-leave',shop?'상점 떠나기':'그냥 떠나기'):'';
     const unopened=site.kind==='treasure'&&!site.opened;
-    return '<div class="site-back" style="background-image:url('+path+')"></div>'+
+    return '<div class="site-back'+(path.endsWith('.webp')?' event-art':'')+'" style="background-image:'+(path.endsWith('.webp')?'linear-gradient(90deg,transparent 38%,#0a1224 84%),':'')+'url('+path+')"></div>'+
       (site.kind==='rest'?'<div class="camp-hero">'+sprite(Q.warrior.sprite)+'</div>':'')+
       header(run.region.name,run)+'<section class="site-board panel"><h2>'+site.name+'</h2>'+
       (unopened?button('open-treasure','상자 열기',true):'<div class="site-options '+(shop?'shop-options':'')+'">'+options+'</div>')+
@@ -120,7 +126,7 @@
       '<option value="'+v+'" '+(v===value?'selected':'')+'>'+(v?v+'배속':'생략')+'</option>').join('')+'</select>';
     return caption('설정')+'<div class="settings-list"><label>전투 연출 '+speeds('combatSpeed',pref.combatSpeed)+
       '</label><label>화면 전환 '+speeds('travelSpeed',pref.travelSpeed)+'</label></div>'+
-      '<div class="actions">'+button('guide','족보 안내')+button('resume','닫기',true)+'</div>';
+      '<div class="actions">'+button('guide','족보 안내')+button('tutorial-test','튜토리얼 테스트')+button('resume','닫기',true)+'</div>';
   }
   function debugView(run,selection) {
     const region=run.regionPool.find(item=>item.id===selection.region) || run.regionPool[0];
@@ -144,7 +150,7 @@
         return Array.from({length:config.count},(_,slot)=>'<label>'+({relic:'유물',potion:'포션',skill:'스킬'})[kind]+' '+(slot+1)+
           select('stock-'+kind+'-'+slot,[['','선택'],...ids.map(id=>[id,stockItem(kind,id).name])],current[slot]?.options[0])+'</label>');
       }).join(''):'')+'</div>'+
-      '<div class="actions">'+button('resume','닫기')+(boss?'':button('debug-regions','지역 선택')+button('debug-map','지역 지도')+
+      '<div class="actions">'+button('resume','닫기')+button('tutorial-test','튜토리얼 초기화')+(boss?'':button('debug-regions','지역 선택')+button('debug-map','지역 지도')+
         button('debug-complete','지역 완료')+button('debug-path-reset','방문 상태 초기화'))+
       button('debug-jump','지정 스테이지 입장',true)+'</div>';
   }

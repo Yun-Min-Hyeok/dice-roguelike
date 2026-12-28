@@ -37,39 +37,32 @@
       const banner=$('#banner');
       const who=e.target||e.who;
       const actor=who && $('#'+who+' .actor');
-      let ms=360, motion, attacker;
+      let ms=170, motion, fx;
       if (e.text) {
         banner.hidden=false;
         banner.textContent=e.text;
       }
       if (e.type==='windup') {
-        motion='lunge';
-        const other=$('#'+(who==='hero'?'enemy':'hero')+' .actor');
-        const gap=Math.abs(actor.offsetLeft-other.offsetLeft);
-        const distance=gap-(actor.offsetWidth+other.offsetWidth)*.345;
-        actor.style.setProperty('--travel',distance+'px');
-        ms=315;
+        motion='swing';
+        ms=150;
         if (e.counter) {
-          actor.classList.add('countering');
           banner.textContent='반격!';
           banner.hidden=false;
         }
       } else if (e.type==='impact') {
-        attacker=$('#'+e.who+' .actor');
-        if (!e.comboHit) attacker.classList.replace('lunge','retreat');
-        if (e.comboHit) {
-          // 다시 붙이기 전에 직전 타격의 애니메이션이 제거된 상태를 계산한다.
-          if (e.comboHit>1) getComputedStyle(actor,'::after').animationName;
-          actor.classList.add('combo-hit');
-          actor.style.setProperty('--slash-angle', [0,-24,33,-44][e.comboHit]+'deg');
-          ms=e.who==='enemy'?Q.motion.monsterCombo.hit:245;
-        }
+        getComputedStyle(actor).animationName;
+        actor.style.setProperty('--slash-angle',[0,-24,33,-44][(e.comboHit || 1)%4]+'deg');
         motion=e.lost?'hit':'parry';
-        this.pop(who,(e.lost?'−'+e.lost:'')+(e.absorbed?' 방어 '+e.absorbed:''),e.lost?'attack':'block');
+        fx=e.lost?(e.strong?'heavy':'hit'):'block';
+        if (e.strong && e.lost) actor.classList.add('heavy-hit');
+        ms=e.strong?255:e.comboHit?200:225;
+        const label=e.lost?(e.strong?'강타 ':'')+'−'+e.lost:'';
+        this.pop(who,[label,e.absorbed?'방어 '+e.absorbed:''].filter(Boolean).join(' ') || '피해 0',e.lost?'attack':'block');
         if (e.healed) this.pop(e.who,'회복 +'+e.healed,'heal');
       } else if (e.type==='buff') {
-        motion='parry';
-        if (e.block||e.healed) this.pop(who,(e.healed?'회복 +'+e.healed+' ':'')+'방어 +'+e.block,e.healed?'heal':'block');
+        motion=e.healed?'mend':e.block?'parry':'focus-power';
+        fx=e.healed?'heal':e.block?'block':e.charge?'charge':null;
+        if (e.block||e.healed) this.pop(who,[e.healed?'회복 +'+e.healed:'',e.block?'방어 +'+e.block:''].filter(Boolean).join(' '),e.healed?'heal':'block');
         if (e.charge) this.pop(who,'힘 모으기','');
       } else if (e.type==='death') {
         motion='dead';
@@ -79,13 +72,14 @@
         actor.style.setProperty('--tempo',ms/this.speed+'ms');
         actor.classList.add(motion);
       }
+      const sprites=[];
+      const showFx=(node,id)=>{if(!node||!id)return;const img=document.createElement('img');img.className='combat-fx';img.src='assets/ui-v2/adventure/'+id+'.png';img.alt='';img.style.setProperty('--fx-time',ms/this.speed+'ms');node.append(img);sprites.push(img)};
+      showFx(actor,fx);
+      if(e.type==='impact'&&e.healed)showFx($('#'+e.who+' .actor'),'heal');
+      if(e.type==='buff'&&e.weak)document.querySelectorAll('.fighter:not(#hero):not(.defeated) .actor').forEach(node=>showFx(node,'weak'));
       await this.wait(ms/this.speed);
-      if (motion && motion!=='dead' && motion!=='lunge') actor.classList.remove(motion,'combo-hit');
-      if (e.comboHit && !e.continueCombo && this.active()) {
-        attacker.classList.replace('lunge','retreat');
-        await this.wait((e.who==='enemy'?Q.motion.monsterCombo.retreat:315)/this.speed);
-      }
-      if (attacker && !e.continueCombo) attacker.classList.remove('retreat','countering');
+      sprites.forEach(img=>img.remove());
+      if (motion && motion!=='dead') actor.classList.remove(motion,'heavy-hit');
       if (this.active()) banner.hidden=true;
     }
   }
