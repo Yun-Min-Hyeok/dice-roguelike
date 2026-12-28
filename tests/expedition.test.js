@@ -426,6 +426,17 @@ test('현재 전투의 테스트 초기화는 전투 진입 시점의 체력과 
   assert.equal(run.testAdjusted,true);
 });
 
+test('일반 모험의 첫 교전은 원본 몬스터 수치와 보상을 사용한다',()=>{
+  const run=new Q.Expedition(()=>0,()=>0);
+  run.enterRegion('mine');
+  run.moveTo('s1a');
+  const b=run.arrive();
+  assert.equal(b.enemy.hp,95);
+  assert.deepEqual(b.enemy.pattern,[{block:10},{damage:12},{damage:8,block:5}]);
+  assert.equal(run.stage.reward,'relic');
+  assert.equal(run.restartBattle().enemy.hp,95);
+});
+
 function visit(kind,{gold=30,hp=50,build={}}={}) {
   const run=new Q.Expedition(()=>0,()=>0,{gold,hp});
   run.build=Q.loadout(build);
@@ -498,7 +509,9 @@ test('한 훈련 전투에서 안내를 완료하고 실제 모험과 다른 굴
     tutorial.afterSkill(id);
   };
   b.settle();
-  assert.equal(tutorial.phase,'strike');
+  assert.equal(tutorial.phase,'rollIntro');
+  assert.ok(tutorial.advanceExplanation());
+  assert.equal(tutorial.advanceExplanation(),false);
   assert.equal(tutorial.canSkill('slash'),false);
   act('bash');
   assert.deepEqual([b.stats.turns,b.hero.hp,b.enemy.hp],[2,48,35]);
@@ -517,13 +530,16 @@ test('한 훈련 전투에서 안내를 완료하고 실제 모험과 다른 굴
   assert.ok(tutorial.toggle(0));
   assert.equal(b.left,2);
   assert.equal(tutorial.canRoll(),false);
-  assert.ok(tutorial.inspect('count'));
+  assert.ok(tutorial.advanceExplanation());
   assert.ok(tutorial.reroll());
   assert.equal(tutorial.canRoll(),false);
   b.settle();
   assert.deepEqual(b.dice.values,[4,4,4,2,5]);
   assert.deepEqual(b.dice.locked,[true,true,false,false,false]);
   assert.equal(b.left,1);
+  assert.equal(tutorial.phase,'handGuide');
+  assert.equal(tutorial.canSkill('pierce'),false);
+  assert.ok(tutorial.inspect('handGuide'));
   assert.equal(tutorial.phase,'finishHand');
   act('pierce');
   assert.equal(tutorial.phase,'free');
@@ -546,18 +562,18 @@ test('한 훈련 전투에서 안내를 완료하고 실제 모험과 다른 굴
   assert.equal(real.gold,30);
 });
 
-test('몬스터 연속 공격은 타격만 반복하고 마지막 복귀 전에 반격하지 않는다',()=>{
+test('몬스터의 제자리 연속 공격이 끝난 뒤 반격한다',()=>{
   const b=battle({},'goblin');
   hand(b,'full',{index:2,heroBlock:0});
   const events=play(b,'counter');
   assert.deepEqual(events.filter(e=>e.who==='enemy').map(e=>e.type),['windup','impact','impact']);
   const hits=events.filter(e=>e.who==='enemy' && e.type==='impact');
-  assert.deepEqual(hits.map(e=>[e.amount,e.absorbed,e.continueCombo]),[[6,6,true],[6,6,false]]);
+  assert.deepEqual(hits.map(e=>[e.amount,e.absorbed,e.comboHit]),[[6,6,1],[6,6,2]]);
   assert.ok(events.indexOf(hits[1])<events.findIndex(e=>e.type==='windup' && e.counter===true));
   const doomed=battle({hp:4},'goblin');
   hand(doomed,'pair',{index:2});
   const fatal=play(doomed,'slash').filter(e=>e.type==='impact' && e.who==='enemy');
   assert.equal(fatal.length,1);
-  assert.equal(fatal[0].continueCombo,false);
+  assert.equal(fatal[0].comboHit,1);
   assert.equal(doomed.result,'패배');
 });
